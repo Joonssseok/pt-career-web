@@ -9,18 +9,19 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ review: string; file: string }> },
 ) {
   const { review, file } = await params;
   if (![review, file].every((v) => evidenceId.test(v)))
     return new NextResponse(null, { status: 404, headers: evidenceHeaders });
 
+  const thumbnail = new URL(request.url).searchParams.get("thumbnail") === "1";
   const client = await createClient();
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (user) {
+  if (user && !thumbnail) {
     // This table's SELECT policy exposes a review only to its owner or an administrator.
     const access = await client
       .from("profile_item_reviews")
@@ -59,7 +60,9 @@ export async function GET(
     }
   }
 
-  const published = await publicEvidenceDocument(review, file);
+  const published = thumbnail
+    ? await publicEvidenceDocument(review, file, true)
+    : await publicEvidenceDocument(review, file);
   if (published.status === 200) {
     const bytes = published.document.bytes;
     let offset = 0;

@@ -99,6 +99,16 @@ test("the owner's original stays unchanged even after public sharing", async () 
   expect(mockDocument).not.toHaveBeenCalled();
   expect(response.headers.get("Vary")).toContain("Cookie");
 });
+
+test("strip thumbnails use the public masked-copy resolver even for an owner, without exposing private originals", async () => {
+  ownerOriginal();
+  mockDocument.mockResolvedValue({ status: 404 });
+  const thumbnailRequest = new Request(request.url + "?thumbnail=1");
+  expect((await GET(thumbnailRequest, args)).status).toBe(404);
+  expect(mockDocument).toHaveBeenCalledWith(review, file, true);
+  expect(reviewAccess).not.toHaveBeenCalled();
+  expect(download).not.toHaveBeenCalled();
+});
 test("an administrator can inspect an unchanged original under the existing row policy", async () => {
   ownerOriginal();
   getUser.mockResolvedValue({ data: { user: { id: "administrator" } } });

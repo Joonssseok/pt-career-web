@@ -91,34 +91,43 @@ type ExpertDetail = {
     issuing_organization: string | null;
     acquired_date: string | null;
   }[];
-  extra_links: { label: string; url: string; kind?:string; is_primary?:boolean }[];
+  extra_links: {
+    label: string;
+    url: string;
+    kind?: string;
+    is_primary?: boolean;
+  }[];
 };
 
 const fetchExpert = cache(async (id: string): Promise<ExpertDetail | null> => {
   if (!isProfileId(id)) return null;
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("public_expert_detail")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
+  const [detail, licenseResult, versionResult] = await Promise.allSettled([
+    supabase
+      .from("public_expert_detail")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.rpc("get_public_license_details", { p_profile_id: id }),
+    LIVE_PROFILE_PUBLISH_ENABLED
+      ? supabase.rpc("get_representative_profiles", { p_profile_ids: [id] })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (detail.status === "rejected") throw detail.reason;
+  const { data, error } = detail.value;
 
   if (error)
     throw new Error("프로필을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.");
   if (!data) return null;
 
-  const { data: licenses, error: licenseError } = await supabase.rpc(
-    "get_public_license_details",
-    { p_profile_id: id },
-  );
+  if (licenseResult.status === "rejected") throw licenseResult.reason;
+  const { data: licenses, error: licenseError } = licenseResult.value;
   if (licenseError && licenseError.code !== "PGRST202")
     throw new Error("자격·면허를 불러오지 못했습니다.");
   if (!licenseError) data.licenses = licenses || [];
   if (!LIVE_PROFILE_PUBLISH_ENABLED) return data as ExpertDetail;
-  const { data: versions, error: versionError } = await supabase.rpc(
-    "get_representative_profiles",
-    { p_profile_ids: [id] },
-  );
+  if (versionResult.status === "rejected") throw versionResult.reason;
+  const { data: versions, error: versionError } = versionResult.value;
   if (versionError) throw new Error("공개 프로필을 불러오지 못했습니다.");
   const representative = (versions as Representative[] | null)?.[0];
   return representative
@@ -187,40 +196,47 @@ export default async function ExpertDetailPage({
   // anon_select_public/authenticated_select_public RLS 정책이 이미 공개+승인
   // 프로필의 갤러리만 걸러주므로 추가 SECURITY DEFINER 함수는 필요 없다.
   const supabase = await createClient();
-  const videoResult = await loadProfileVideos(id);
+  const [
+    videoResult,
+    userResult,
+    galleryResult,
+    detailResult,
+    publicPostResult,
+  ] = await Promise.all([
+    loadProfileVideos(id),
+    supabase.auth.getUser(),
+    expert.representative
+      ? Promise.resolve({ data: [] })
+      : supabase
+          .from("profile_gallery_images")
+          .select("id, image_path, caption")
+          .eq("profile_id", id)
+          .order("display_order"),
+    supabase.rpc("public_profile_detail_images", { p_profile: id }),
+    loadProfilePosts(id),
+  ]);
   const {
     data: { user: videoUser },
-  } = await supabase.auth.getUser();
+  } = userResult;
   const ownVideos = videoUser ? await ownVideoProfile() : null;
   const videoOwner = !!(ownVideos?.ok && ownVideos.profileId === id);
   const publicVideos = videoResult.ok ? videoResult.videos : [];
-  const tabVideos = videoOwner
-    ? await loadProfileVideos(id, true)
-    : videoResult;
-  const [publicPostResult, ownPostResult, selectedPostResult] =
-    await Promise.all([
-      loadProfilePosts(id),
-      videoOwner ? loadProfilePosts(id, true) : Promise.resolve(null),
-      postId ? getProfilePost(id, postId, videoOwner) : Promise.resolve(null),
-    ]);
+  const [tabVideos, ownPostResult, selectedPostResult] = await Promise.all([
+    videoOwner ? loadProfileVideos(id, true) : Promise.resolve(videoResult),
+    videoOwner ? loadProfilePosts(id, true) : Promise.resolve(null),
+    postId ? getProfilePost(id, postId, videoOwner) : Promise.resolve(null),
+  ]);
   if (postId && (!selectedPostResult?.ok || !selectedPostResult.post))
     notFound();
   const tabPosts = ownPostResult ?? publicPostResult;
   const publicPosts = publicPostResult.ok ? publicPostResult.posts : [];
-  const { data: galleryRows } = await supabase
-    .from("profile_gallery_images")
-    .select("id, image_path, caption")
-    .eq("profile_id", id)
-    .order("display_order");
+  const { data: galleryRows } = galleryResult;
 
   const galleryImages = (galleryRows ?? []).map((g) => ({
     id: g.id,
     imagePath: g.image_path,
     caption: g.caption ?? "",
   }));
-  const detailResult = await supabase.rpc("public_profile_detail_images", {
-    p_profile: id,
-  });
   if (detailResult.error && detailResult.error.code !== "PGRST202")
     throw new Error("상세 이미지를 불러오지 못했습니다.");
   const detailImages = (detailResult.data ?? []).map(

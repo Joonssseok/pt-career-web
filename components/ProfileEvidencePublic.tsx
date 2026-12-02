@@ -273,7 +273,10 @@ export function ProfileEvidenceGallery({
               >
                 <img
                   loading="lazy"
-                  src={evidenceUrl(item)}
+                  src={
+                    evidenceUrl(item) +
+                    (item.licenseDocumentId ? "" : "?thumbnail=1")
+                  }
                   alt=""
                   onError={(e) => {
                     e.currentTarget.style.visibility = "hidden";

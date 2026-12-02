@@ -1,5 +1,6 @@
 import { publicEvidenceDocument } from "../lib/profile-evidence/public-document";
 import { watermarkEvidence } from "../lib/profile-evidence/watermark";
+import sharp from "sharp";
 const rpc = jest.fn();
 const download = jest.fn();
 const serviceDownload = jest.fn();
@@ -102,4 +103,88 @@ test("schema, authorization and storage errors fail closed", async () => {
   download.mockResolvedValue({ data: null, error: { code: "denied" } });
   expect(await publicEvidenceDocument(review, file)).toEqual({ status: 503 });
   expect(watermarkEvidence).not.toHaveBeenCalled();
+});
+
+test("480px WebP thumbnails reuse only marked pixels, with live approval checks on cache hits", async () => {
+  const marked = await sharp({
+    create: { width: 1600, height: 1200, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  (watermarkEvidence as jest.Mock).mockResolvedValue({
+    bytes: marked,
+    mime: "image/png",
+    extension: "png",
+  });
+  const thumbFile = "33333333-3333-4333-8333-333333333333";
+  const first = await publicEvidenceDocument(review, thumbFile, true);
+  expect(first.status).toBe(200);
+  if (first.status !== 200) throw new Error("Expected thumbnail");
+  const meta = await sharp(first.document.bytes).metadata();
+  expect([meta.format, meta.width, meta.height]).toEqual(["webp", 480, 360]);
+  expect(first.document.bytes.length).toBeLessThan(marked.length);
+  const second = await publicEvidenceDocument(review, thumbFile, true);
+  expect(second.status).toBe(200);
+  expect(download).toHaveBeenCalledTimes(1);
+  expect(watermarkEvidence).toHaveBeenCalledTimes(1);
+  expect(rpc).toHaveBeenCalledTimes(4);
+  rpc.mockResolvedValue({ data: [], error: null });
+  expect(await publicEvidenceDocument(review, thumbFile, true)).toEqual({
+    status: 404,
+  });
+  expect(download).toHaveBeenCalledTimes(1);
+});
+
+test("changed revisions and revocation during a cached request cannot reuse a stale thumbnail", async () => {
+  const marked = await sharp({
+    create: { width: 900, height: 800, channels: 3, background: "black" },
+  })
+    .png()
+    .toBuffer();
+  (watermarkEvidence as jest.Mock).mockResolvedValue({
+    bytes: marked,
+    mime: "image/png",
+    extension: "png",
+  });
+  const thumbFile = "44444444-4444-4444-8444-444444444444";
+  expect((await publicEvidenceDocument(review, thumbFile, true)).status).toBe(
+    200,
+  );
+  rpc.mockResolvedValue({
+    data: [{ ...source, revision: "new-revision" }],
+    error: null,
+  });
+  expect((await publicEvidenceDocument(review, thumbFile, true)).status).toBe(
+    200,
+  );
+  expect(download).toHaveBeenCalledTimes(2);
+  rpc
+    .mockResolvedValueOnce({
+      data: [{ ...source, revision: "new-revision" }],
+      error: null,
+    })
+    .mockResolvedValueOnce({ data: [], error: null });
+  expect(await publicEvidenceDocument(review, thumbFile, true)).toEqual({
+    status: 404,
+  });
+});
+
+test("PDF originals retain the existing path, while a strip thumbnail never downloads a PDF", async () => {
+  rpc.mockResolvedValue({
+    data: [{ ...source, mime: "application/pdf" }],
+    error: null,
+  });
+  expect(await publicEvidenceDocument(review, file, true)).toEqual({
+    status: 422,
+  });
+  expect(download).not.toHaveBeenCalled();
+  (watermarkEvidence as jest.Mock).mockResolvedValue({
+    bytes: Buffer.from("marked-pdf"),
+    mime: "application/pdf",
+    extension: "pdf",
+  });
+  const result = await publicEvidenceDocument(review, file);
+  expect(result.status).toBe(200);
+  if (result.status === 200)
+    expect(result.document.mime).toBe("application/pdf");
 });

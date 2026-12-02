@@ -2,6 +2,7 @@ import { ExternalLinkButtons } from "@/components/profile-editor/ExternalLinksPr
 import { PublicContactInquiryCard } from "@/components/profile-editor/ContactInquiryPreview";
 import type { PublicContactInquiry } from "@/lib/profile-versions/contact-inquiry";
 import { hasHospitalWork } from "@/lib/specialties/catalog";
+import { MobileProfileContact } from "./MobileProfileContact";
 import { SpecialtyLabel } from "@/components/specialties/SpecialtyLabel";
 import { DetailContent } from "@/components/profile-editor/DetailContent";
 import { validateDetailDocument } from "@/lib/profile-versions/detail-document";
@@ -123,6 +124,7 @@ export type ExpertProfileViewProps = {
   activitySections?: React.ReactNode;
   activityReviewCounts?: { label: string; count: number; titles?: string[] }[];
   profileActions?: React.ReactNode;
+  compactOnMobile?: boolean;
   stickySummary?: boolean;
   ownerPreview?: boolean;
   videoLibrary?: React.ReactNode;
@@ -155,6 +157,7 @@ export function ExpertProfileView({
   activitySections,
   activityReviewCounts = [],
   profileActions,
+  compactOnMobile = false,
   ownerPreview = false,
   videoLibrary,
   homeVideoLibrary,
@@ -168,6 +171,10 @@ export function ExpertProfileView({
   const legacyInquiryUrl = hospitalWork
     ? null
     : expert.workplace_external_contact_url;
+  const publicContact =
+    expert.contact_inquiry != null && hospitalWork
+      ? { ...expert.contact_inquiry, inquiry: undefined }
+      : expert.contact_inquiry;
   const certifiedCount =
     verifiedCareerCount !== undefined
       ? verifiedCareerCount
@@ -327,17 +334,16 @@ export function ExpertProfileView({
           ))}
         </div>
       )}
-      {expert.contact_inquiry != null ? (
+      {publicContact != null ? (
         <PublicContactInquiryCard
-          value={
-            hospitalWork
-              ? { ...expert.contact_inquiry, inquiry: undefined }
-              : expert.contact_inquiry
-          }
+          value={publicContact}
+          compactOnMobile={compactOnMobile}
         />
       ) : (
         (legacyInquiryUrl || expert.workplace_phone) && (
-          <div className="mt-3 flex gap-3">
+          <div
+            className={`mt-3 flex gap-3 ${compactOnMobile ? styles.desktopLegacyContact : ""}`}
+          >
             {legacyInquiryUrl && (
               <a
                 data-profile-contact
@@ -363,6 +369,23 @@ export function ExpertProfileView({
       )}
 
       <div className={styles.actions}>
+        {compactOnMobile && (
+          <MobileProfileContact
+            phone={
+              publicContact == null
+                ? expert.workplace_phone
+                : publicContact.phone
+            }
+            email={publicContact?.email}
+            inquiry={
+              publicContact == null
+                ? legacyInquiryUrl
+                  ? { label: "상담 문의", url: legacyInquiryUrl }
+                  : undefined
+                : publicContact.inquiry
+            }
+          />
+        )}
         {profileActions ?? (
           <ComingSoonButton className={styles.favorite}>
             프로필 즐겨찾기
@@ -758,6 +781,7 @@ export function ExpertProfileView({
     <div
       className={`${displayFont.variable} ${styles.root}`}
       data-profile-template
+      data-compact-mobile={compactOnMobile || undefined}
       data-profile-editing={renderItemActions ? true : undefined}
     >
       <ProfileTemplate

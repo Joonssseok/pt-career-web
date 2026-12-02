@@ -397,3 +397,245 @@
 .formattedIntroduction {
   min-width: 0;
 }
+
+.mobileContactButton,
+.mobileShareLabel {
+  display: none;
+}
+
+.mobileContactSheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: min(100%, 28rem);
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 16px 18px max(18px, env(safe-area-inset-bottom));
+  border: 1px solid var(--color-profile-line);
+  border-radius: 18px 18px 0 0;
+  background: var(--color-profile-surface);
+  color: var(--color-profile-ink);
+}
+.mobileContactSheet::backdrop {
+  background: #17212b55;
+}
+.mobileContactHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mobileContactHeading h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.mobileContactHeading button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-profile-line);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.mobileContactLinks {
+  margin-top: 8px;
+}
+.mobileContactLinks a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 44px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--color-profile-line);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.mobileContactLinks span {
+  color: var(--color-profile-sub);
+}
+
+@media (max-width: 639px) {
+  .root[data-compact-mobile] {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  .root[data-compact-mobile] .person {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+  }
+  .root[data-compact-mobile] .personHead {
+    gap: 12px;
+    padding-inline-end: 52px;
+  }
+  .root[data-compact-mobile] .personHead > div:last-child {
+    min-width: 0;
+  }
+  .root[data-compact-mobile] .photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+  }
+  .root[data-compact-mobile] .name {
+    font-size: 1.5625rem;
+    margin-bottom: 2px;
+  }
+  .root[data-compact-mobile] .role {
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+  .root[data-compact-mobile] .headline {
+    margin-top: 10px;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+  .root[data-compact-mobile] .facts {
+    display: block;
+    margin-top: 12px;
+    padding-top: 0;
+    border: 0;
+    font-size: 0.8125rem;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .root[data-compact-mobile] .facts :is(dt, dd) {
+    display: inline;
+  }
+  .root[data-compact-mobile] .facts dt:first-of-type {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .root[data-compact-mobile] .facts dt:not(:first-of-type)::before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    margin: 0 8px 3px;
+    border-radius: 50%;
+    background: #87939d;
+  }
+  .root[data-compact-mobile] .facts dt:not(:first-of-type)::after {
+    content: "\00a0";
+  }
+  .root[data-compact-mobile] .specialties {
+    position: relative;
+    margin-top: 11px;
+    gap: 5px;
+  }
+  .root[data-compact-mobile] .specialties > :has([role="tooltip"]) {
+    position: static;
+  }
+  .root[data-compact-mobile] .specialties [role="tooltip"] {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .root[data-compact-mobile] .person > [data-profile-external-links] {
+    flex-flow: row wrap;
+    gap: 0 12px;
+    margin-top: 4px;
+  }
+  .root[data-compact-mobile] [data-profile-external-links] a {
+    min-height: 44px;
+  }
+  .root[data-compact-mobile] .specialties > span {
+    padding: 4px 9px;
+    font-size: 0.8125rem;
+  }
+  .root[data-compact-mobile] .actions {
+    margin-top: 13px;
+  }
+  .root[data-compact-mobile] .actions:has(> .mobileContactButton) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+    gap: 8px;
+  }
+  .root[data-compact-mobile] .desktopLegacyContact {
+    display: none;
+  }
+  .mobileHeaderActions > div {
+    width: 100%;
+    min-width: 0;
+  }
+  .mobileHeaderActions .mobileFavorite {
+    position: absolute;
+    inset-block-start: 16px;
+    inset-inline-end: 16px;
+    border-color: var(--color-profile-line);
+    border-radius: 10px;
+  }
+  .mobileFavorite svg {
+    width: 17px;
+    height: 17px;
+  }
+  .mobileHeaderActions .mobileShare,
+  .mobileContactButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-profile-line);
+    border-radius: 10px;
+    color: var(--color-profile-ink);
+    background: var(--color-profile-surface);
+    font-size: 0.875rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .mobileShare svg {
+    display: none;
+  }
+  .mobileShare .mobileShareLabel {
+    display: inline;
+  }
+  .mobileContactButton {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: #fff;
+  }
+  .root[data-compact-mobile] .introduction h2 {
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+  }
+  .root[data-compact-mobile] .introduction > p,
+  .root[data-compact-mobile] .formattedIntroduction > div:first-child {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  .root[data-compact-mobile] .formattedIntroduction h2 {
+    font-size: 1.25rem;
+  }
+  .root[data-compact-mobile] .formattedIntroduction h3 {
+    font-size: 1.125rem;
+  }
+  .root[data-compact-mobile] .homeSection {
+    margin-top: 24px;
+  }
+  .root[data-compact-mobile] .homeSection h2,
+  .root[data-compact-mobile] [data-profile-section] > h2 {
+    font-size: 1.125rem;
+  }
+  .root[data-compact-mobile] [data-profile-section]:not(:first-child) {
+    margin-top: 22px;
+  }
+  .root[data-compact-mobile] .document :global(.text-base) {
+    font-size: 0.9375rem;
+  }
+  .root[data-compact-mobile] :is(.itemDetails, .itemDate) {
+    font-size: 0.8125rem;
+  }
+  .root[data-compact-mobile] .document :is(li, article)[data-order-key] {
+    padding-block: 10px;
+  }
+}

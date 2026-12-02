@@ -269,6 +269,7 @@ export default async function ExpertDetailPage({
     <main data-profile-page className="min-h-screen">
       <div id="profile-details" className="scroll-mt-32">
         <ExpertProfileView
+          compactOnMobile
           postBoard={
             <ProfilePostBoard
               key={JSON.stringify(tabPosts)}
@@ -315,6 +316,7 @@ export default async function ExpertDetailPage({
           stickySummary
           profileActions={
             <ProfileHeaderActions
+              compactOnMobile
               profileId={expert.id}
               displayName={expert.display_name}
               headline={expert.headline}

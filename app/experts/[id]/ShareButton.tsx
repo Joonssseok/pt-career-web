@@ -4,6 +4,7 @@ import { profileShareUrl } from "@/lib/profile-sharing/qr";
 import { trackEvent } from "@/lib/analytics";
 import { ComingSoonButton } from "@/components/ComingSoonButton";
 import { useState } from "react";
+import styles from "@/components/experts/ExpertProfileView.module.css";
 
 type ShareButtonProps = {
   shareUrl?: string;
@@ -12,6 +13,7 @@ type ShareButtonProps = {
   headline: string | null;
   iconOnly?: boolean;
   preview?: boolean;
+  compactOnMobile?: boolean;
 };
 
 const iconButtonClass =
@@ -21,8 +23,12 @@ export function ProfileHeaderActions(
   props: Omit<ShareButtonProps, "iconOnly">,
 ) {
   return (
-    <div className="flex items-center gap-2">
-      <ComingSoonButton className={iconButtonClass}>
+    <div
+      className={`flex items-center gap-2 ${props.compactOnMobile ? styles.mobileHeaderActions : ""}`}
+    >
+      <ComingSoonButton
+        className={`${iconButtonClass} ${props.compactOnMobile ? styles.mobileFavorite : ""}`}
+      >
         <svg
           aria-hidden
           width="20"
@@ -50,6 +56,7 @@ export function ShareButton({
   shareUrl,
   iconOnly = false,
   preview = false,
+  compactOnMobile = false,
 }: ShareButtonProps) {
   const [message, setMessage] = useState<string | null>(null);
 
@@ -96,7 +103,7 @@ export function ShareButton({
         onClick={handleShare}
         className={
           iconOnly
-            ? iconButtonClass
+            ? `${iconButtonClass} ${compactOnMobile ? styles.mobileShare : ""}`
             : "flex min-h-14 w-full items-center justify-center gap-3 rounded-xl border border-blue-200 bg-white px-5 py-3 text-center text-sm font-semibold text-primary transition-colors hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         }
       >
@@ -114,6 +121,9 @@ export function ShareButton({
           <path d="M12 16V3m-4 4 4-4 4 4M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
         </svg>
         {!iconOnly && "프로필 공유하기"}
+        {iconOnly && compactOnMobile && (
+          <span className={styles.mobileShareLabel}>공유</span>
+        )}
       </button>
       {message && (
         <p

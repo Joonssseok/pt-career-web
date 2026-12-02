@@ -69,7 +69,7 @@
 
 .nav {
   position: sticky;
-  top: var(--profile-template-sticky-top, 96px);
+  top: var(--profile-template-sticky-top, var(--site-header-height));
   z-index: 5;
   background: var(--color-profile-background);
   padding: 10px 0 0;
@@ -143,6 +143,39 @@
   color: var(--color-profile-sub);
   font-weight: 400;
   margin-left: 3px;
+}
+
+@media (max-width: 639px) {
+  [data-compact-mobile] .profile {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  [data-compact-mobile] .wrap {
+    padding: 16px 14px 48px;
+    gap: 18px;
+  }
+  [data-compact-mobile] .identity {
+    border-radius: 18px;
+    border: 1px solid var(--color-profile-line);
+  }
+  [data-compact-mobile] .tabs {
+    gap: 1px;
+  }
+  [data-compact-mobile] .tabs button {
+    padding-inline: clamp(6px, 2cqi, 11px);
+    font-size: 0.875rem;
+  }
+  [data-compact-mobile] .tabs sup {
+    font-size: 0.65rem;
+  }
+  @container profile-template (max-width: 350px) {
+    [data-compact-mobile] .wrap {
+      padding-inline: 10px;
+    }
+    [data-compact-mobile] .tabs button {
+      padding-inline: 4px;
+    }
+  }
 }
 .find {
   position: relative;
@@ -267,7 +300,7 @@
 }
 .profile .flash {
   animation: flash 1.4s;
-  scroll-margin-top: calc(var(--profile-template-sticky-top, 96px) + 134px);
+  scroll-margin-top: calc(var(--profile-template-sticky-top, var(--site-header-height)) + 134px);
 }
 @keyframes flash {
   0%,

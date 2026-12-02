@@ -315,7 +315,7 @@ export function ExternalLinkButtons({
   });
   if (!safe.length) return null;
   return (
-    <div className={styles.publicLinks} aria-label="외부 링크">
+    <div className={styles.publicLinks} aria-label="외부 링크" data-profile-external-links>
       {safe.map((link, index) => (
         <a
           data-profile-contact

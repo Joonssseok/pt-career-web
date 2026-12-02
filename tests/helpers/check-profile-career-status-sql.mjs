@@ -20,7 +20,7 @@ try {
   await db.exec("create role anon; create role authenticated;");
   await db.exec(
     await readFile(
-      "supabase/migrations/20261202090000_profile_career_status.sql",
+      "supabase/migrations/20261202052034_profile_career_status.sql",
       "utf8",
     ),
   );

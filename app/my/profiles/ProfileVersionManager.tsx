@@ -1473,10 +1473,7 @@ export function ProfileVersionManager({
                       ...previous,
                       [key]: { visible: false, requested: false, files: {} },
                     }));
-                  setEvidence((previous) => ({
-                    ...previous,
-                    rows: previous.rows.filter((row) => row.item_key !== key),
-                  }));
+                  // Snapshot comparison clears outdated badges; keep the saved revision for publication conflict checks.
                   setMessage(
                     "수정 내용을 반영했습니다. 프로필 저장을 눌러주세요.",
                   );

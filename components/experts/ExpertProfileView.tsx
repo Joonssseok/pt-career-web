@@ -270,6 +270,25 @@ export function ExpertProfileView({
     expert.academic_records.length +
     expert.educations.length +
     expert.licenses.length;
+  const externalLinks = [...socialLinks, ...expert.extra_links];
+  const profileSummary = (
+    <dl aria-label="프로필 요약" className={styles.facts}>
+      <dt>지역</dt>
+      <dd>{expert.workplace_region ?? "미등록"}</dd>
+      {expert.total_experience_visible !== false && (
+        <>
+          <dt>경력</dt>
+          <dd>
+            {expert.total_experience_years != null
+              ? `${expert.total_experience_years}년`
+              : "-"}
+          </dd>
+        </>
+      )}
+      <dt>인증 경력</dt>
+      <dd>{certifiedCount === null ? "확인 필요" : `${certifiedCount}건`}</dd>
+    </dl>
+  );
   const identity = (
     <div key="identity" className={styles.person}>
       <div className={styles.personHead}>
@@ -298,7 +317,7 @@ export function ExpertProfileView({
             </svg>
           )}
         </div>
-        <div>
+        <div className={styles.identityDetails}>
           <h1 className={styles.name}>
             {expert.display_name ?? "이름 미공개"}
           </h1>
@@ -307,26 +326,18 @@ export function ExpertProfileView({
               {expert.professions.map((p) => p.name).join(" · ")}
             </p>
           )}
+          {compactOnMobile && publicContact?.address?.name && (
+            <p className={styles.mobileAffiliation}>
+              {publicContact.address.name}
+            </p>
+          )}
         </div>
       </div>
       {expert.headline && <p className={styles.headline}>{expert.headline}</p>}
-      <dl aria-label="프로필 요약" className={styles.facts}>
-        <dt>지역</dt>
-        <dd>{expert.workplace_region ?? "미등록"}</dd>
-        {expert.total_experience_visible !== false && (
-          <>
-            <dt>경력</dt>
-            <dd>
-              {expert.total_experience_years != null
-                ? `${expert.total_experience_years}년`
-                : "-"}
-            </dd>
-          </>
-        )}
-        <dt>인증 경력</dt>
-        <dd>{certifiedCount === null ? "확인 필요" : `${certifiedCount}건`}</dd>
-      </dl>
-      <ExternalLinkButtons links={[...socialLinks, ...expert.extra_links]} />
+      <div className={styles.desktopSummary}>
+        {profileSummary}
+        <ExternalLinkButtons links={externalLinks} />
+      </div>
       {expert.specialties.length > 0 && (
         <div className={styles.specialties} aria-label="전문 분야">
           {expert.specialties.map((s) => (
@@ -371,6 +382,7 @@ export function ExpertProfileView({
       <div className={styles.actions}>
         {compactOnMobile && (
           <MobileProfileContact
+            externalLinks={externalLinks}
             phone={
               publicContact == null
                 ? expert.workplace_phone
@@ -392,6 +404,28 @@ export function ExpertProfileView({
           </ComingSoonButton>
         )}
       </div>
+      {compactOnMobile && (
+        <details className={styles.mobileSummary}>
+          <summary>
+            <span className={styles.summaryExpand}>더보기</span>
+            <span className={styles.summaryCollapse}>접기</span>
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div className={styles.summaryContent}>{profileSummary}</div>
+        </details>
+      )}
     </div>
   );
   const checkedDetail = validateDetailDocument(expert.detail_document);

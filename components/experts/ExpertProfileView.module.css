@@ -28,6 +28,13 @@
   color: var(--color-profile-sub);
   margin: 0;
 }
+.desktopSummary {
+  display: contents;
+}
+.mobileAffiliation,
+.mobileSummary {
+  display: none;
+}
 .headline {
   margin-top: 16px;
   font-size: 16px;
@@ -441,7 +448,7 @@
 .mobileContactLinks {
   margin-top: 8px;
 }
-.mobileContactLinks a {
+.mobileContactLinks > a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -453,8 +460,24 @@
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
-.mobileContactLinks span {
+.mobileContactLinks > a span {
   color: var(--color-profile-sub);
+}
+.mobileContactLinks [data-profile-external-links] {
+  --profile-external-link-icon-size: 16px;
+  flex-flow: row wrap;
+  gap: 0 12px;
+  margin-top: 6px;
+}
+.mobileContactLinks [data-profile-external-links] a {
+  min-height: 44px;
+  min-width: 44px;
+  gap: 6px;
+  color: var(--color-profile-sub);
+  font-size: 0.75rem;
+}
+.mobileContactLinks [data-profile-external-links] a:is(:hover, :focus-visible) {
+  color: var(--color-profile-ink);
 }
 
 @media (max-width: 639px) {
@@ -464,68 +487,107 @@
   }
   .root[data-compact-mobile] .person {
     position: relative;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: clamp(6.75rem, 34vw, 8rem) minmax(0, 1fr);
+    column-gap: 12px;
     padding: 16px;
   }
-  .root[data-compact-mobile] .personHead {
-    gap: 12px;
-    padding-inline-end: 52px;
+  .root[data-compact-mobile] .person > * {
+    grid-column: 1 / -1;
   }
-  .root[data-compact-mobile] .personHead > div:last-child {
+  .root[data-compact-mobile] .personHead {
+    display: contents;
+  }
+  .root[data-compact-mobile] .identityDetails {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
     min-width: 0;
   }
+  .root[data-compact-mobile] .person:has(.mobileFavorite) .identityDetails {
+    padding-inline-end: 48px;
+  }
   .root[data-compact-mobile] .photo {
-    width: 64px;
-    height: 64px;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
     border-radius: 16px;
   }
   .root[data-compact-mobile] .name {
-    font-size: 1.5625rem;
+    font-size: 1.6875rem;
+    font-weight: 600;
     margin-bottom: 2px;
   }
-  .root[data-compact-mobile] .role {
+  .root[data-compact-mobile] :is(.role, .mobileAffiliation) {
+    display: block;
     font-size: 0.875rem;
+    line-height: 1.35;
     overflow-wrap: anywhere;
   }
+  .root[data-compact-mobile] .mobileAffiliation {
+    margin-top: 2px;
+    color: var(--color-profile-sub);
+  }
   .root[data-compact-mobile] .headline {
-    margin-top: 10px;
+    margin-top: 14px;
     font-size: 0.9375rem;
+    font-weight: 500;
     line-height: 1.55;
     overflow-wrap: anywhere;
   }
-  .root[data-compact-mobile] .facts {
+  .root[data-compact-mobile] .desktopSummary {
+    display: none;
+  }
+  .root[data-compact-mobile] .mobileSummary {
     display: block;
-    margin-top: 12px;
+    margin: 2px 0 -6px;
+  }
+  .mobileSummary > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    border-radius: 8px;
+    color: var(--color-profile-sub);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .mobileSummary > summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobileSummary > summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  .summaryCollapse,
+  .mobileSummary[open] .summaryExpand {
+    display: none;
+  }
+  .mobileSummary[open] .summaryCollapse {
+    display: inline;
+  }
+  .mobileSummary[open] > summary svg {
+    transform: rotate(180deg);
+  }
+  .summaryContent {
+    padding-block: 12px 4px;
+    border-top: 1px solid var(--color-profile-line);
+  }
+  .root[data-compact-mobile] .mobileSummary .facts {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    margin-top: 0;
     padding-top: 0;
     border: 0;
     font-size: 0.8125rem;
-    line-height: 1.65;
-    word-break: keep-all;
+    line-height: 1.4;
     overflow-wrap: anywhere;
-  }
-  .root[data-compact-mobile] .facts :is(dt, dd) {
-    display: inline;
-  }
-  .root[data-compact-mobile] .facts dt:first-of-type {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .root[data-compact-mobile] .facts dt:not(:first-of-type)::before {
-    content: "";
-    display: inline-block;
-    width: 3px;
-    height: 3px;
-    margin: 0 8px 3px;
-    border-radius: 50%;
-    background: #87939d;
-  }
-  .root[data-compact-mobile] .facts dt:not(:first-of-type)::after {
-    content: "\00a0";
   }
   .root[data-compact-mobile] .specialties {
     position: relative;
@@ -538,14 +600,6 @@
   .root[data-compact-mobile] .specialties [role="tooltip"] {
     max-width: 100%;
     white-space: normal;
-  }
-  .root[data-compact-mobile] .person > [data-profile-external-links] {
-    flex-flow: row wrap;
-    gap: 0 12px;
-    margin-top: 4px;
-  }
-  .root[data-compact-mobile] [data-profile-external-links] a {
-    min-height: 44px;
   }
   .root[data-compact-mobile] .specialties > span {
     padding: 4px 9px;

@@ -1,6 +1,9 @@
 "use client";
 
-import { profileExperienceYears } from "@/lib/profile-versions/experience-years";
+import {
+  editorExperienceYears,
+  type OwnExperienceRange,
+} from "@/lib/profile-versions/experience-visibility";
 import { useEffect, useRef, useState } from "react";
 import {
   ExpertProfileView,
@@ -64,7 +67,9 @@ export function ProfileVisualReview({
   hideEditor = false,
   previewOpen = false,
   onPreviewClose = () => {},
+  ownExperienceRanges,
 }: {
+  ownExperienceRanges?: OwnExperienceRange[];
   hideEditor?: boolean;
   previewOpen?: boolean;
   onPreviewClose?: () => void;
@@ -411,14 +416,19 @@ export function ProfileVisualReview({
     const shownActivities = activities.filter(
       (row) => choices["damoa:" + row.id]?.visible !== false,
     );
-    shownExpert.total_experience_years = profileExperienceYears(
-      shownExpert.experiences,
-      shownActivities,
-      shownActivities.length === activities.length &&
-        shownExpert.experiences.length === expert!.experiences.length
-        ? shownExpert.total_experience_years
-        : null,
-    );
+    shownExpert.total_experience_years =
+      expert!.total_experience_visible === false
+        ? null
+        : editorExperienceYears(
+            shownExpert,
+            {
+              headline: "",
+              introduction: "",
+              sections: ["experiences"],
+              activities: shownActivities,
+            },
+            ownExperienceRanges,
+          );
   }
   function addFiles(files: FileList | null) {
     if (!target || !files) return;

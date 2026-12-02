@@ -55,15 +55,14 @@ export function ExpertCard({ expert, variant = 'default' }: { expert: ExpertList
           )}
         </div>
 
-        {(expert.total_experience_years != null || expert.workplace_center_name) && (
+        {(expert.total_experience_years != null || expert.workplace_center_name || expert.workplace_region) && (
           <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 flex-wrap">
             {expert.total_experience_years != null && (
               <span>경력 {expert.total_experience_years}년</span>
             )}
-            {expert.workplace_center_name && (
+            {(expert.workplace_region || expert.workplace_center_name) && (
               <span>
-                {expert.workplace_region ? `${expert.workplace_region} · ` : ''}
-                {expert.workplace_center_name}
+                {[expert.workplace_region, expert.workplace_center_name].filter(Boolean).join(' · ')}
               </span>
             )}
           </div>

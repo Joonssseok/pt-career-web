@@ -1,0 +1,151 @@
+.page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 30px 24px 48px;
+}
+.page [aria-label="단계 이동 및 저장 상태"] {
+  display: none;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px 20px;
+  border-bottom: 1px solid #dfe5ed;
+}
+.header p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.header span {
+  color: #6a798a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 22px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #dfe5ed;
+  font-size: 14px;
+}
+.facts dt {
+  color: #6a798a;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.form {
+  padding-top: 14px;
+}
+.form h1 {
+  font-family: var(--font-profile-display);
+  font-size: 26px;
+  font-weight: 400;
+  margin: 0 0 28px;
+}
+.field {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 24px;
+}
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.field :is(input, select) {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+}
+.visibility,
+.history {
+  border-top: 1px solid #dfe5ed;
+  padding-top: 24px;
+  margin-top: 30px;
+}
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sectionHeading h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sectionHeading > span {
+  font-size: 12px;
+  color: #6a798a;
+}
+.sectionHeading strong {
+  margin-left: 5px;
+  color: #17212c;
+  font-size: 14px;
+  font-weight: 600;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  margin-top: 14px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.checkbox input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #334b60;
+  cursor: pointer;
+}
+.help {
+  margin: 5px 0 0;
+  color: #6a798a;
+  font-size: 12px;
+  line-height: 1.8;
+  word-break: keep-all;
+}
+.feedback {
+  margin: 12px 0 0;
+  color: #334b60;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.history ul {
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+.history li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e8edf2;
+  font-size: 14px;
+}
+.history li > span:last-child {
+  color: #8290a0;
+  font-size: 12px;
+}
+@media (max-width: 559px) {
+  .page {
+    padding: 18px 0 28px;
+  }
+  .header {
+    margin: 0 20px;
+    padding: 0 0 15px;
+  }
+}

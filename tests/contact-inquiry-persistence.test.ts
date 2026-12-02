@@ -162,6 +162,48 @@ test("owner save retains private fields and both visibility flags without publis
     expect.anything(),
   );
 });
+
+test.each([true, false])(
+  "total career flag %s is saved without rewriting private periods",
+  async (flag) => {
+    const activity = {
+      id: "job",
+      category: "경력",
+      title: "기관",
+      period: "2020.01 ~ 2024.01",
+      description: "",
+      learning: "",
+      presentation: {
+        title: true,
+        organizer: false,
+        period: false,
+        description: "hidden" as const,
+      },
+    };
+    const next = {
+      ...content,
+      totalExperiencePublic: flag,
+      activities: [activity],
+    };
+    expect((await saveProfileVersion("version-id", "프로필", next)).ok).toBe(
+      true,
+    );
+    expect(rpc).toHaveBeenCalledWith(
+      "save_profile_version",
+      expect.objectContaining({ p_content: next }),
+    );
+  },
+);
+
+test("nonboolean career consent is rejected before save and publish", async () => {
+  for (const flag of [null, "true", 1, {}, []]) {
+    const invalid = { ...content, totalExperiencePublic: flag } as never;
+    expect((await saveProfileVersion("v", "프로필", invalid)).ok).toBe(false);
+    expect((await publishProfileVersion("v", invalid, [])).ok).toBe(false);
+  }
+  expect(createClient).not.toHaveBeenCalled();
+  expect(rpc).not.toHaveBeenCalled();
+});
 test("save/publish validate before RPC and require owner authentication", async () => {
   const invalid = {
     ...content,

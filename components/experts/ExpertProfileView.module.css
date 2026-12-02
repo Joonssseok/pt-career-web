@@ -427,14 +427,22 @@
   background: #17212b55;
 }
 .mobileContactHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  position: relative;
+  display: grid;
+  min-height: 36px;
+  place-items: center;
+  text-align: center;
 }
 .mobileContactHeading h2 {
   font-size: 1.125rem;
   font-weight: 700;
+  outline: none;
+}
+.mobileContactHeading form {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  transform: translateY(-50%);
 }
 .mobileContactHeading button {
   min-height: 44px;

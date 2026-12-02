@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useRef, useState, type ComponentProps } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+} from "react";
 import { ExternalLinkButtons } from "@/components/profile-editor/ExternalLinksPreview";
 import { normalizePostLink } from "@/lib/profile-post-document";
 import {
@@ -8,6 +14,16 @@ import {
   type PublicContactInquiry,
 } from "@/lib/profile-versions/contact-inquiry";
 import styles from "./ExpertProfileView.module.css";
+
+function isBackdropPress(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const { left, top, right, bottom } =
+    event.currentTarget.getBoundingClientRect();
+  const { clientX, clientY } = event;
+  return (
+    clientX < left || clientX >= right || clientY < top || clientY >= bottom
+  );
+}
 
 export function MobileProfileContact({
   phone,
@@ -22,6 +38,8 @@ export function MobileProfileContact({
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const pressedBackdrop = useRef(false);
   const [open, setOpen] = useState(false);
   const phoneHref = contactHref("phone", phone ?? "");
   const emailHref = contactHref("email", email ?? "");
@@ -42,6 +60,7 @@ export function MobileProfileContact({
         onClick={() => {
           setOpen(true);
           dialog.current?.showModal();
+          heading.current?.focus({ preventScroll: true });
         }}
       >
         <span lang="en">contact</span>
@@ -51,14 +70,30 @@ export function MobileProfileContact({
         ref={dialog}
         className={styles.mobileContactSheet}
         aria-labelledby={`${id}-title`}
+        onPointerDown={(event) => {
+          pressedBackdrop.current =
+            event.button === 0 && isBackdropPress(event);
+        }}
+        onPointerCancel={() => {
+          pressedBackdrop.current = false;
+        }}
+        onClick={(event) => {
+          if (pressedBackdrop.current && isBackdropPress(event)) {
+            event.currentTarget.close();
+          }
+          pressedBackdrop.current = false;
+        }}
         onClose={() => setOpen(false)}
       >
         <div className={styles.mobileContactHeading}>
-          <h2 id={`${id}-title`} lang="en">
+          <h2 id={`${id}-title`} ref={heading} lang="en" tabIndex={-1}>
             contact
           </h2>
           <form method="dialog">
-            <button type="submit" autoFocus>
+            <button
+              type="submit"
+              className="sr-only end-0 focus-visible:not-sr-only"
+            >
               닫기
             </button>
           </form>

@@ -70,6 +70,9 @@ export function profileActivityCards({
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                       {shown.title && (
                         <h3 className="text-base font-semibold text-slate-900">
+                          {shown.category === "경력" && shown.careerStatus && (
+                            <span>{shown.careerStatus === "current" ? "(현) " : "(전) "}</span>
+                          )}
                           <ProfileEvidencePublic
                             review={review}
                             title={shown.title}

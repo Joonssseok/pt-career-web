@@ -501,23 +501,13 @@ export function ExpertProfileView({
                   )}
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <div className="text-base font-semibold text-slate-900">
+                      <span>{e.is_current ? "(현) " : "(전) "}</span>
                       <ProfileEvidencePublic
                         title={e.organization_name}
                         review={itemReviews?.get(
                           profileItemKey("experiences", e),
                         )}
                       />
-                      {/* (전)/(현)은 is_current 기준 -- 항목별 기간 비공개로 날짜가
-                          NULL이어도 그대로 표시한다(PR #54/#57과 동일 근거). */}
-                      <span
-                        className={`ml-1.5 inline-block text-micro font-bold px-1.5 py-0.5 rounded ${
-                          e.is_current
-                            ? styles.currentBadge
-                            : styles.previousBadge
-                        }`}
-                      >
-                        {e.is_current ? "현 근무지" : "이전"}
-                      </span>
                     </div>
                     {(e.position || e.start_date) && (
                       <div

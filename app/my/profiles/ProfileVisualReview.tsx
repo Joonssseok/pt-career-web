@@ -273,7 +273,7 @@ export function ProfileVisualReview({
     const fileCount = attachedFor(row).length;
     return (
       <span
-        className="relative z-10 float-right ml-3 inline-flex shrink-0 gap-1"
+        className={`relative ${expanded === row.key ? "z-40" : "z-10"} float-right ml-3 inline-flex shrink-0 gap-1`}
         ref={expanded === row.key ? menu : undefined}
         data-profile-editor-controls
       >
@@ -326,7 +326,7 @@ export function ProfileVisualReview({
           <span
             role="group"
             aria-label={`${row.title} 세부항목`}
-            className="absolute right-0 top-7 z-20 w-44 rounded-xl border border-slate-200 bg-white p-2 text-left text-sm font-normal shadow-lg"
+            className="absolute right-0 top-full z-20 mt-2 w-44 rounded-xl border border-slate-200 bg-white p-2 text-left text-sm font-normal shadow-lg"
           >
             <button
               type="button"

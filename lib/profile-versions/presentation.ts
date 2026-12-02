@@ -1,4 +1,5 @@
 import type { ProfileActivity } from "./types";
+import { careerStatusFromPeriod } from "./career-status";
 // Enable only after the matching public-field projection migration is approved and applied.
 export const PROFILE_PRESENTATION_STORAGE_ENABLED = true;
 
@@ -32,10 +33,14 @@ export function presentationFromValues(
 }
 
 export function publicActivity(activity: ProfileActivity): ProfileActivity {
+  const careerStatus = activity.category === "경력"
+    ? careerStatusFromPeriod(activity.period) ?? activity.careerStatus
+    : undefined;
+  const shown = careerStatus ? { ...activity, careerStatus } : activity;
   const p = activity.presentation;
-  if (!p) return activity;
+  if (!p) return shown;
   return {
-    ...activity,
+    ...shown,
     title: p.title ? activity.title : "",
     organizer: p.organizer ? (activity.organizer ?? "") : "",
     period: p.period ? activity.period : "",

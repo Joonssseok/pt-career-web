@@ -97,7 +97,14 @@
 }
 
 html {
+  --site-header-height: 4rem;
   scroll-behavior: smooth;
+}
+
+@media (min-width: 640px) {
+  html {
+    --site-header-height: 6rem;
+  }
 }
 
 body {

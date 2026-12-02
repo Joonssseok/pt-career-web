@@ -141,7 +141,7 @@
 }
 .nav {
   position: sticky;
-  top: 96px;
+  top: var(--site-header-height);
   z-index: 5;
   background: var(--color-profile-background);
   padding: 10px 0 0;

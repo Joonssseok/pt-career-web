@@ -247,7 +247,7 @@ function PhoneContact({ phone, href }: { phone: string; href: string }) {
   const [shown, setShown] = useState(false);
   const id = useId();
   return (
-    <div>
+    <div className={styles.contactMethod}>
       <button
         type="button"
         data-profile-contact
@@ -277,9 +277,11 @@ function PhoneContact({ phone, href }: { phone: string; href: string }) {
 export function PublicContactInquiryCard({
   value,
   preview = false,
+  compactOnMobile = false,
 }: {
   value: PublicContactInquiry;
   preview?: boolean;
+  compactOnMobile?: boolean;
 }) {
   const links = [
     {
@@ -301,7 +303,13 @@ export function PublicContactInquiryCard({
   if (!links.length && !value.address && !value.map) return null;
   return (
     <section
-      className={styles.card}
+      className={`${styles.card} ${
+        compactOnMobile
+          ? value.address || value.map
+            ? styles.mobileLocation
+            : styles.desktopContact
+          : ""
+      }`}
       aria-label={preview ? "연락·문의 안내 미리보기" : "연락·문의 안내"}
     >
       {links.map(({ key, text, href }) =>
@@ -311,9 +319,7 @@ export function PublicContactInquiryCard({
           <a
             key={key}
             data-profile-contact
-            className={
-              styles.contact + (key === "inquiry" ? " " + styles.inquiry : "")
-            }
+            className={`${styles.contact} ${styles.contactMethod} ${key === "inquiry" ? styles.inquiry : ""}`}
             href={href!}
             target={key === "inquiry" ? "_blank" : undefined}
             rel={key === "inquiry" ? "noopener noreferrer" : undefined}

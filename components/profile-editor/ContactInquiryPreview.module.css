@@ -73,6 +73,20 @@
   padding-top: 18px;
   border-top: 1px solid var(--color-profile-line);
 }
+.contactMethod {
+  min-width: 0;
+}
+@media (max-width: 639px) {
+  .desktopContact,
+  .card.mobileLocation .contactMethod {
+    display: none;
+  }
+  .mobileLocation {
+    order: 1;
+    margin-top: 15px;
+    padding-top: 12px;
+  }
+}
 .card .contact {
   display: flex;
   align-items: center;

@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ComponentProps } from "react";
+import { ExternalLinkButtons } from "@/components/profile-editor/ExternalLinksPreview";
+import { normalizePostLink } from "@/lib/profile-post-document";
 import {
   contactHref,
   type PublicContactInquiry,
@@ -11,10 +13,12 @@ export function MobileProfileContact({
   phone,
   email,
   inquiry,
+  externalLinks = [],
 }: {
   phone?: string | null;
   email?: string;
   inquiry?: PublicContactInquiry["inquiry"];
+  externalLinks?: ComponentProps<typeof ExternalLinkButtons>["links"];
 }) {
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -22,7 +26,11 @@ export function MobileProfileContact({
   const phoneHref = contactHref("phone", phone ?? "");
   const emailHref = contactHref("email", email ?? "");
   const inquiryHref = contactHref("inquiry", inquiry?.url ?? "");
-  if (!phoneHref && !emailHref && !inquiryHref) return null;
+  const hasExternalLinks = externalLinks.some(({ url }) =>
+    normalizePostLink(url),
+  );
+  if (!phoneHref && !emailHref && !inquiryHref && !hasExternalLinks)
+    return null;
 
   return (
     <>
@@ -36,7 +44,7 @@ export function MobileProfileContact({
           dialog.current?.showModal();
         }}
       >
-        연락하기
+        <span lang="en">contact</span>
       </button>
       <dialog
         id={id}
@@ -46,7 +54,9 @@ export function MobileProfileContact({
         onClose={() => setOpen(false)}
       >
         <div className={styles.mobileContactHeading}>
-          <h2 id={`${id}-title`}>연락하기</h2>
+          <h2 id={`${id}-title`} lang="en">
+            contact
+          </h2>
           <form method="dialog">
             <button type="submit" autoFocus>
               닫기
@@ -77,6 +87,7 @@ export function MobileProfileContact({
                 <strong>{inquiry?.label || "문의 링크 열기"}</strong>
               </a>
             )}
+            <ExternalLinkButtons links={externalLinks} />
           </div>
         )}
       </dialog>

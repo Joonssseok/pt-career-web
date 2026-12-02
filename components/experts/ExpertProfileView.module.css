@@ -436,6 +436,8 @@
 .mobileContactHeading h2 {
   font-size: 1.125rem;
   font-weight: 700;
+}
+.mobileContactHeading h2:focus {
   outline: none;
 }
 .mobileContactHeading form {
@@ -666,6 +668,9 @@
     border-color: var(--color-primary);
     background: var(--color-primary);
     color: #fff;
+  }
+  .root .mobileContactButton:focus-visible {
+    outline-color: var(--color-profile-ink);
   }
   .root[data-compact-mobile] .introduction h2 {
     font-size: 1.25rem;

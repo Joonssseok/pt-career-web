@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { ProfileVersionManager } from "../app/my/profiles/ProfileVersionManager";
 import { ProfileVisualReview } from "../app/my/profiles/ProfileVisualReview";
+import * as visualReview from "../app/my/profiles/ProfileVisualReview";
 import {
   saveProfileVersion,
   publishProfileVersion,
@@ -21,6 +22,7 @@ jest.mock("@/components/profile-editor/IntroductionEditor", () => ({
   IntroductionEditor: () => null,
 }));
 const loadActivities = jest.fn<Promise<Activity[]>, [string]>();
+const loadReviews = jest.fn();
 jest.mock("@/components/evidence/EvidenceMaskingDialog", () => ({
   EvidenceMaskingDialog: ({ files, onComplete, initialPublicIds }: any) => (
     <button
@@ -55,7 +57,7 @@ jest.mock("../lib/damoa/server-store", () => ({
   loadActivities: (owner: string) => loadActivities(owner),
 }));
 jest.mock("../lib/profile-versions/evidence", () => ({
-  loadEvidenceReviews: async () => ({ rows: [], files: {} }),
+  loadEvidenceReviews: (...args: unknown[]) => loadReviews(...args),
   storeEvidenceFile: jest.fn(),
 }));
 jest.mock("../app/actions/profile-evidence", () => ({
@@ -100,7 +102,10 @@ const expert = {
   profile_image_path: null,
   cover_image_path: null,
 } as unknown as import("../components/experts/ExpertProfileView").ExpertProfileViewProps["expert"];
-beforeEach(() => loadActivities.mockResolvedValue([]));
+beforeEach(() => {
+  loadActivities.mockResolvedValue([]);
+  loadReviews.mockResolvedValue({ rows: [], files: {} });
+});
 beforeAll(() => {
   URL.createObjectURL = jest.fn(() => "blob:confirmed-copy");
   URL.revokeObjectURL = jest.fn();
@@ -457,6 +462,145 @@ test("publishing cannot send an original file that has not passed masking confir
   );
   expect(storeEvidenceFile).not.toHaveBeenCalled();
   expect(publishProfileVersion).not.toHaveBeenCalled();
+});
+
+test("editing approved evidence keeps its revision when publishing a corrected masked copy", async () => {
+  const activity = {
+    id: "a",
+    category: "교육·연수",
+    title: "교육",
+    organizer: "교육원",
+    period: "2026년",
+    description: "",
+    learning: "",
+  };
+  const old = {
+    id: "review",
+    version_id: "v",
+    item_key: "damoa:a",
+    item_snapshot: activity,
+    title: "교육",
+    file_ids: ["old-file"],
+    public_file_ids: [],
+    status: "verified",
+    reason: "",
+    updated_at: "2026-12-02T01:00:00.123456Z",
+  };
+  loadReviews.mockResolvedValue({
+    rows: [old],
+    files: { "old-file": { id: "old-file", name: "사본.jpg" } },
+  });
+  (saveProfileVersion as jest.Mock).mockResolvedValue({ ok: true, id: "v" });
+  (storeEvidenceFile as jest.Mock).mockImplementation(
+    async (_owner, _version, file) => file.id,
+  );
+  (publishProfileVersion as jest.Mock).mockResolvedValue({ ok: true });
+  const child = jest
+    .spyOn(visualReview, "ProfileVisualReview")
+    .mockImplementation((props) => (
+      <>
+        <button
+          onClick={() =>
+            props.onEdit?.("damoa:a", {
+              title: "교육",
+              organizer: "교육원",
+              period: "2026년 1월",
+              description: "",
+              learning: "",
+            })
+          }
+        >
+          기존 항목 수정
+        </button>
+        <button
+          onClick={() =>
+            props.onAttachmentChange?.({
+              key: "damoa:a",
+              files: [
+                {
+                  id: "corrected-file",
+                  name: "가린사본.jpg",
+                  maskedCopy: true,
+                  blob: new File(["masked"], "가린사본.jpg", {
+                    type: "image/jpeg",
+                  }),
+                },
+              ],
+              publicIds: [],
+            })
+          }
+        >
+          새 가린사본 확인
+        </button>
+        {props.publishAction}
+      </>
+    ));
+  try {
+    render(
+      <ProfileVersionManager
+        owner="owner"
+        versions={[
+          { ...version, draft_content: { ...content, activities: [activity] } },
+        ]}
+        selectedId="v"
+        expert={expert}
+        base={{
+          id: "p",
+          display_name: "전문가",
+          headline: "소개",
+          introduction: "내용",
+          verification_status: "approved",
+          is_public: true,
+          suspended_at: null,
+          deletion_requested_at: null,
+        }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("tab", { name: "공개 전 확인", exact: true }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "프로필 게시", exact: true }),
+      ).toHaveProperty("disabled", false),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "기존 항목 수정" }));
+    fireEvent.click(screen.getByRole("button", { name: "새 가린사본 확인" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "지금 저장", exact: true }),
+    );
+    await waitFor(() => expect(saveProfileVersion).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "프로필 게시", exact: true }),
+      ).toHaveProperty("disabled", false),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "프로필 게시", exact: true }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "프로필 게시 전 확인해주세요",
+    });
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "동의하고 게시" }),
+    );
+    await waitFor(() => expect(publishProfileVersion).toHaveBeenCalled());
+    expect(publishProfileVersion).toHaveBeenLastCalledWith(
+      "v",
+      expect.anything(),
+      [
+        {
+          key: "damoa:a",
+          fileIds: ["corrected-file"],
+          publicIds: [],
+          expected: old.updated_at,
+        },
+      ],
+    );
+  } finally {
+    child.mockRestore();
+  }
 });
 
 test("a failed source load blocks publication rather than silently publishing without evidence", async () => {

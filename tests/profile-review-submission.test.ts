@@ -92,6 +92,8 @@ test("draft evidence is requested, while a changed snapshot or changed file is r
     { rows: [old], files: { f: file } },
   );
   expect(reviewSubmissionPlan(changed, {}, [old], {})[0].request).toBe(true);
+  expect(changed[0].verified).toBe(false);
+  expect(reviewSubmissionPlan(changed, {}, [old], {})[0].expected).toBe(old.updated_at);
   expect(
     reviewSubmissionPlan(records(old), {}, [old], {
       [source.key]: {

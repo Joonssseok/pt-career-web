@@ -448,16 +448,19 @@
 .mobileContactLinks {
   margin-top: 8px;
 }
-.mobileContactLinks > a {
+.mobileContactLinks > a,
+.mobileContactLinks [data-profile-external-links] a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 2px 12px;
+  gap: 2px 8px;
+  width: 100%;
   min-height: 44px;
   padding-block: 10px;
   border-bottom: 1px solid var(--color-profile-line);
   font-size: 0.875rem;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .mobileContactLinks > a span {
@@ -465,16 +468,14 @@
 }
 .mobileContactLinks [data-profile-external-links] {
   --profile-external-link-icon-size: 16px;
-  flex-flow: row wrap;
-  gap: 0 12px;
-  margin-top: 6px;
+  gap: 0;
+  margin-top: 0;
 }
 .mobileContactLinks [data-profile-external-links] a {
-  min-height: 44px;
-  min-width: 44px;
-  gap: 6px;
-  color: var(--color-profile-sub);
-  font-size: 0.75rem;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  color: inherit;
+  font-weight: 700;
 }
 .mobileContactLinks [data-profile-external-links] a:is(:hover, :focus-visible) {
   color: var(--color-profile-ink);

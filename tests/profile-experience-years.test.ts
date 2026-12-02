@@ -1,4 +1,5 @@
 import { profileExperienceYears } from "@/lib/profile-versions/experience-years";
+import { editorExperienceYears } from "@/lib/profile-versions/experience-visibility";
 import {
   applyVersion,
   profileItemKey,
@@ -44,11 +45,17 @@ const base = {
   total_experience_years: null,
 } as unknown as ExpertProfileViewProps["expert"];
 
-test("three published Damoa career periods contribute to profile and current portrait projection", () => {
-  expect(applyVersion(base, content).total_experience_years).toBe(4);
+test("owner totals include three selected careers; public profiles use only consented server aggregates", () => {
+  expect(editorExperienceYears(base, content)).toBe(4);
+  expect(applyVersion(base, content).total_experience_years).toBeNull();
   expect(
     representativeExpert(
-      { profile_id: "p", content, expert: base, gallery: [] },
+      {
+        profile_id: "p",
+        content: { ...content, totalExperiencePublic: true },
+        expert: { ...base, total_experience_years: 4 },
+        gallery: [],
+      },
       { profile_image_path: null },
     ).total_experience_years,
   ).toBe(4);
@@ -57,14 +64,13 @@ test("three published Damoa career periods contribute to profile and current por
 
 test("exclusions and private dates cannot contribute to the public total", () => {
   expect(
-    applyVersion(base, { ...content, excluded: ["damoa:a"] })
-      .total_experience_years,
+    editorExperienceYears(base, { ...content, excluded: ["damoa:a"] }),
   ).toBe(3);
   expect(
-    applyVersion(base, {
+    editorExperienceYears(base, {
       ...content,
       excluded: ["damoa:a", "damoa:b", "damoa:c"],
-    }).total_experience_years,
+    }),
   ).toBeNull();
   const hidden = {
     ...activities[0],
@@ -76,6 +82,9 @@ test("exclusions and private dates cannot contribute to the public total", () =>
     },
   };
   expect(profileExperienceYears([], [hidden], null)).toBeNull();
+  expect(
+    editorExperienceYears(base, { ...content, activities: [hidden] }),
+  ).toBe(1);
   expect(
     applyVersion(base, { ...content, activities: [hidden] })
       .total_experience_years,
@@ -122,12 +131,12 @@ test("overlapping Damoa and legacy career ranges are merged instead of counted t
       activity("b", "2021년 1월 ~ 2023년 1월"),
     ],
   };
-  expect(applyVersion(next, version).total_experience_years).toBe(3);
+  expect(editorExperienceYears(next, version)).toBe(3);
   expect(
-    applyVersion(next, {
+    editorExperienceYears(next, {
       ...version,
       excluded: [profileItemKey("experiences", legacy)],
-    }).total_experience_years,
+    }),
   ).toBe(2);
 });
 
@@ -157,9 +166,15 @@ test("legacy-only fallback remains when no visible period can be reconstructed",
   expect(profileExperienceYears([], [], null)).toBeNull();
 });
 
-test("expert search cards use the same public Damoa calculation", async () => {
+test("expert search cards require explicit consent and use the server aggregate", async () => {
   const rpc = jest.fn(async () => ({
-    data: [{ profile_id: "p", content, expert: base }],
+    data: [
+      {
+        profile_id: "p",
+        content: { ...content, totalExperiencePublic: true },
+        expert: { ...base, total_experience_years: 4 },
+      },
+    ],
     error: null,
   }));
   const [card] = await representativeCards(
@@ -167,4 +182,43 @@ test("expert search cards use the same public Damoa calculation", async () => {
     [{ id: "p", total_experience_years: null }] as ExpertListItem[],
   );
   expect(card.total_experience_years).toBe(4);
+});
+
+test("owner-only legacy ranges count selected hidden periods without mutating the public record", () => {
+  const job = {
+    organization_name: "기관",
+    position: null,
+    start_date: null,
+    end_date: null,
+    is_current: false,
+    description: null,
+  };
+  const expert = { ...base, experiences: [job] };
+  const version = { ...content, sections: ["experiences"], activities: [] };
+  const key = profileItemKey("experiences", job);
+  const ranges = [
+    {
+      key,
+      start_date: "2020-01-01",
+      end_date: "2024-01-01",
+      is_current: false,
+    },
+  ];
+  expect(editorExperienceYears(expert, version, ranges)).toBe(4);
+  expect(
+    editorExperienceYears(expert, { ...version, excluded: [key] }, ranges),
+  ).toBeNull();
+  expect(
+    editorExperienceYears(expert, { ...version, sections: [] }, ranges),
+  ).toBeNull();
+  expect(
+    applyVersion(expert, { ...version, totalExperiencePublic: true })
+      .experiences[0].start_date,
+  ).toBeNull();
+  expect(
+    applyVersion(
+      { ...expert, total_experience_years: 4 },
+      { ...version, totalExperiencePublic: false },
+    ).total_experience_years,
+  ).toBeNull();
 });

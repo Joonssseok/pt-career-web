@@ -137,6 +137,68 @@ function manager() {
     />,
   );
 }
+test("total career consent saves through the actual editor without changing individual private periods", async () => {
+  const privateJob = {
+    id: "job",
+    title: "기관",
+    period: "2020.01 ~ 2024.01",
+    category: "경력",
+    description: "",
+    learning: "",
+    presentation: {
+      title: true,
+      organizer: false,
+      period: false,
+      description: "hidden" as const,
+    },
+  };
+  const next = {
+    ...version,
+    draft_content: { ...content, activities: [privateJob] },
+  };
+  const props = {
+    owner: "owner",
+    versions: [next],
+    selectedId: "v",
+    base: null,
+    expert: null,
+  };
+  const { unmount } = render(<ProfileVersionManager {...props} />);
+  const consent = screen.getByRole("checkbox", { name: "총 경력 공개" });
+  expect((consent as HTMLInputElement).checked).toBe(false);
+  expect(screen.getByText("4년")).toBeTruthy();
+  (saveProfileVersion as jest.Mock).mockResolvedValue({ ok: true, id: "v" });
+  fireEvent.click(consent);
+  fireEvent.click(
+    screen.getByRole("button", { name: "지금 저장", exact: true }),
+  );
+  await screen.findByText("프로필을 저장했습니다.");
+  const saved = (saveProfileVersion as jest.Mock).mock.calls[0][2];
+  expect(saved.totalExperiencePublic).toBe(true);
+  expect(saved.activities).toEqual([privateJob]);
+  unmount();
+  render(
+    <ProfileVersionManager
+      {...props}
+      versions={[{ ...next, draft_content: saved }]}
+    />,
+  );
+  expect(
+    (screen.getByRole("checkbox", { name: "총 경력 공개" }) as HTMLInputElement)
+      .checked,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole("checkbox", { name: "총 경력 공개" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "지금 저장", exact: true }),
+  );
+  await waitFor(() =>
+    expect(
+      (saveProfileVersion as jest.Mock).mock.calls.at(-1)?.[2]
+        .totalExperiencePublic,
+    ).toBe(false),
+  );
+});
+
 test("write saves through the existing action and warns before leaving unsaved common or version changes", async () => {
   manager();
   expect(screen.queryByRole("button", { name: "프로필 게시" })).toBeNull();
@@ -431,8 +493,16 @@ test("publishing cannot send an original file that has not passed masking confir
   const confirmation = screen.getByRole("dialog", {
     name: "프로필 게시 전 확인해주세요",
   });
-  expect(within(confirmation).getByText("자료 제출 → 관리자가 개인정보 가림·항목 일치 확인")).toBeTruthy();
-  expect(within(within(confirmation).getByRole("list", { name: "게시 전 주의사항" })).getAllByRole("listitem")).toHaveLength(4);
+  expect(
+    within(confirmation).getByText(
+      "자료 제출 → 관리자가 개인정보 가림·항목 일치 확인",
+    ),
+  ).toBeTruthy();
+  expect(
+    within(
+      within(confirmation).getByRole("list", { name: "게시 전 주의사항" }),
+    ).getAllByRole("listitem"),
+  ).toHaveLength(4);
   expect(
     within(confirmation).getByText(/1건이 관리자에게 심사 제출/),
   ).toBeTruthy();

@@ -1,5 +1,4 @@
 import { workplaceExpertFields, type CurrentWorkplace } from "./workplace";
-import { profileExperienceYears } from "./experience-years";
 import type { ExpertProfileViewProps } from "@/components/experts/ExpertProfileView";
 import type { IntroductionDocument } from "./introduction-format";
 import { publicContactInquiry, type ContactInquiry } from "./contact-inquiry";
@@ -30,6 +29,7 @@ export type ProfileActivity = {
   careerStatus?: import("./career-status").CareerStatus;
 };
 export type VersionContent = {
+  totalExperiencePublic?: boolean;
   contactInquiry?: ContactInquiry;
   currentWorkplace?: CurrentWorkplace | null;
   activityRegion?: string;
@@ -116,16 +116,12 @@ export function applyVersion(
       ? { contact_inquiry: publicContactInquiry(content.contactInquiry) }
       : {}),
     experiences,
-    total_experience_years: profileExperienceYears(
-      experiences,
-      publicActivities(content),
-      show("experiences") &&
-        !base.experiences.some((row) =>
-          hidden(profileItemKey("experiences", row)),
-        )
-        ? (base.total_experience_years ?? null)
+    total_experience_visible: content.totalExperiencePublic === true,
+    // The public RPC computes the aggregate before removing private dates.
+    total_experience_years:
+      content.totalExperiencePublic === true
+        ? base.total_experience_years
         : null,
-    ),
     academic_records: show("academic_records")
       ? base.academic_records.filter(
           (row) => !hidden(profileItemKey("academic_records", row)),

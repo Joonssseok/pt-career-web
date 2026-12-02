@@ -2,11 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExpertListItem } from "@/app/experts/ExpertCard";
 import {
   applyVersion,
-  publicActivities,
   LIVE_PROFILE_PUBLISH_ENABLED,
   type Representative,
 } from "./types";
-import { profileExperienceYears } from "./experience-years";
 
 export function representativeExpert(
   representative: Representative,
@@ -38,17 +36,15 @@ export async function representativeCards(
           ...row,
           display_name: v.expert.display_name,
           headline: v.content.headline,
-          total_experience_years: profileExperienceYears(
-            v.expert.experiences ?? [],
-            publicActivities({
-              ...v.content,
-              activities: v.content.activities ?? [],
-            }),
-            v.expert.total_experience_years ?? null,
-          ),
+          total_experience_years:
+            v.content.totalExperiencePublic === true
+              ? (v.expert.total_experience_years ?? null)
+              : null,
           workplace_region: v.expert.workplace_region,
-          workplace_center_name: v.expert.workplace_center_name,
+          // Use only the published, public contact DTO; legacy workplace selections may be stale.
+          workplace_center_name:
+            v.expert.contact_inquiry?.address?.name?.trim() || null,
         }
-      : row;
+      : { ...row, workplace_center_name: null };
   });
 }

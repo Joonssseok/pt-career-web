@@ -13,6 +13,11 @@ import { validateContactInquiry } from "@/lib/profile-versions/contact-inquiry";
 function prepareFormattedIntroduction(content: VersionContent) {
   if (!content || typeof content !== "object" || Array.isArray(content))
     return { ok: false as const, error: "프로필 입력 형식을 확인해주세요." };
+  if (
+    content.totalExperiencePublic !== undefined &&
+    typeof content.totalExperiencePublic !== "boolean"
+  )
+    return { ok: false as const, error: "총 경력 공개 설정을 확인해주세요." };
   if (content.contactInquiry !== undefined) {
     const checked = validateContactInquiry(content.contactInquiry);
     if (!checked.ok) return checked;

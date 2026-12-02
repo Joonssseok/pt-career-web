@@ -1,0 +1,50 @@
+.section {
+  border-top: 1px solid #dfe5ed;
+  padding-top: 24px;
+  margin-top: 30px;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.heading h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.heading > span {
+  font-size: 12px;
+  color: #6a798a;
+}
+.heading strong {
+  margin-left: 5px;
+  color: #17212c;
+  font-size: 14px;
+  font-weight: 600;
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 44px;
+  margin-top: 14px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.checkbox input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #334b60;
+  cursor: pointer;
+}
+.feedback {
+  margin: 12px 0 0;
+  color: #334b60;
+  font-size: 13px;
+  line-height: 1.8;
+}

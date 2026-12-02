@@ -1,5 +1,10 @@
 "use client";
 import Image from "next/image";
+import { ExperienceVisibilityField } from "@/components/profile-editor/ExperienceVisibilityField";
+import {
+  editorExperienceYears,
+  type OwnExperienceRange,
+} from "@/lib/profile-versions/experience-visibility";
 import { IntroductionEditor } from "@/components/profile-editor/IntroductionEditor";
 import {
   introductionFromText,
@@ -9,7 +14,11 @@ import { getProfilePhotoUrl } from "@/lib/storage/profile-photo-url";
 import { ProfileEditorShell } from "./ProfileEditorShell";
 import { ProfilePublishNotices } from "@/components/profile-editor/ProfilePublishNotices";
 import contentStyles from "./ProfileEditorContent.module.css";
-import { ContactInquiryFields, ContactInquiryCard, emptyContactInquiry } from "@/components/profile-editor/ContactInquiryPreview";
+import {
+  ContactInquiryFields,
+  ContactInquiryCard,
+  emptyContactInquiry,
+} from "@/components/profile-editor/ContactInquiryPreview";
 import { hasHospitalWork } from "@/lib/specialties/catalog";
 import { SpecialtyLabel } from "@/components/specialties/SpecialtyLabel";
 import {
@@ -103,7 +112,9 @@ export function ProfileVersionManager({
   detailImagesState = { ok: true, images: [], revision: null },
   previewData,
   publishedVerifiedCount = null,
+  ownExperienceRanges,
 }: {
+  ownExperienceRanges?: OwnExperienceRange[];
   publishedVerifiedCount?: number | null;
   previewData?: {
     sources: Activity[];
@@ -432,7 +443,16 @@ export function ProfileVersionManager({
     ...expert,
     ...liveCommon,
   };
-  const previewExpert = applyVersion(liveExpert, { ...content, excluded: [] });
+  const totalExperienceYears = editorExperienceYears(
+    liveExpert,
+    content,
+    ownExperienceRanges,
+  );
+  const previewExpert = {
+    ...applyVersion(liveExpert, { ...content, excluded: [] }),
+    total_experience_years:
+      content.totalExperiencePublic === true ? totalExperienceYears : null,
+  };
   const reviewRecords = profileReviewItems(
     previewExpert,
     previewActivities,
@@ -918,9 +938,24 @@ export function ProfileVersionManager({
       <button type="button" onClick={openPreview}>
         전체 미리보기
       </button>
-      <ContactInquiryCard value={hasHospitalWork(previewExpert.specialties)
-        ? { ...contactInquiry, inquiry: { ...contactInquiry.inquiry, visible: false } }
-        : contactInquiry} />
+      {content.totalExperiencePublic === true && (
+        <dl className="mt-4 flex gap-4 text-sm">
+          <dt className="text-slate-500">경력</dt>
+          <dd>
+            {totalExperienceYears === null ? "-" : `${totalExperienceYears}년`}
+          </dd>
+        </dl>
+      )}
+      <ContactInquiryCard
+        value={
+          hasHospitalWork(previewExpert.specialties)
+            ? {
+                ...contactInquiry,
+                inquiry: { ...contactInquiry.inquiry, visible: false },
+              }
+            : contactInquiry
+        }
+      />
     </div>
   );
   return (
@@ -1005,19 +1040,21 @@ export function ProfileVersionManager({
               step={editorStep}
               onStepChange={changeEditorStep}
               identity={identity}
-              identityFooter={id && (
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => {
-                    setDeleteError("");
-                    deleteDialog.current?.showModal();
-                  }}
-                  className={contentStyles.deleteButton}
-                >
-                  프로필 삭제
-                </button>
-              )}
+              identityFooter={
+                id && (
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => {
+                      setDeleteError("");
+                      deleteDialog.current?.showModal();
+                    }}
+                    className={contentStyles.deleteButton}
+                  >
+                    프로필 삭제
+                  </button>
+                )
+              }
               saveStatus={saveStatus}
               pending={pending}
               onRetry={() => {
@@ -1135,9 +1172,21 @@ export function ProfileVersionManager({
                       저장 후 게시한 프로필에 시·도만 표시됩니다.
                     </span>
                   </label>
-                  <ContactInquiryFields value={contactInquiry} onChange={setContactInquiry} />
+                  <ExperienceVisibilityField
+                    value={content.totalExperiencePublic === true}
+                    years={totalExperienceYears}
+                    onChange={(value) =>
+                      setContent((previous) => ({
+                        ...previous,
+                        totalExperiencePublic: value,
+                      }))
+                    }
+                  />
+                  <ContactInquiryFields
+                    value={contactInquiry}
+                    onChange={setContactInquiry}
+                  />
                 </section>
-
               </div>
               <div hidden={editorStep !== 1} role="tabpanel" aria-label="소개">
                 {" "}
@@ -1403,6 +1452,7 @@ export function ProfileVersionManager({
                 </button>
               </section>
               <ProfileVisualReview
+                ownExperienceRanges={ownExperienceRanges}
                 hideEditor={editorStep !== 4}
                 previewOpen={previewOpen}
                 onPreviewClose={() => setPreviewOpen(false)}

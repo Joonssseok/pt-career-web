@@ -64,6 +64,7 @@ export type ExpertProfileViewProps = {
     detail_document?: unknown;
     contact_inquiry?: PublicContactInquiry | null;
     total_experience_years: number | null;
+    total_experience_visible?: boolean;
     profile_image_path: string | null;
     cover_image_path: string | null;
     youtube_url: string | null;
@@ -305,12 +306,16 @@ export function ExpertProfileView({
       <dl aria-label="프로필 요약" className={styles.facts}>
         <dt>지역</dt>
         <dd>{expert.workplace_region ?? "미등록"}</dd>
-        <dt>경력</dt>
-        <dd>
-          {expert.total_experience_years != null
-            ? `${expert.total_experience_years}년`
-            : "-"}
-        </dd>
+        {expert.total_experience_visible !== false && (
+          <>
+            <dt>경력</dt>
+            <dd>
+              {expert.total_experience_years != null
+                ? `${expert.total_experience_years}년`
+                : "-"}
+            </dd>
+          </>
+        )}
         <dt>인증 경력</dt>
         <dd>{certifiedCount === null ? "확인 필요" : `${certifiedCount}건`}</dd>
       </dl>

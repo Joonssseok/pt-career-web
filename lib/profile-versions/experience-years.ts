@@ -31,11 +31,12 @@ function range(start: string, end: string): ExperienceRangeInput[] {
   return [{ startDate, endDate, isCurrently }];
 }
 
-// Callers pass only visible history; never recover dates from private Damoa records.
+// Public callers use visible dates only; the authenticated editor explicitly includes private periods.
 export function profileExperienceYears(
   experiences: readonly PublicExperience[],
   activities: readonly ProfileActivity[],
   fallback: number | null,
+  includePrivatePeriods = false,
 ): number | null {
   const ranges = experiences.flatMap((row) =>
     range(
@@ -44,7 +45,11 @@ export function profileExperienceYears(
     ),
   );
   for (const row of activities) {
-    if (row.category !== "경력" || row.presentation?.period === false) continue;
+    if (
+      row.category !== "경력" ||
+      (!includePrivatePeriods && row.presentation?.period === false)
+    )
+      continue;
     const parts = formatActivityPeriod(row.period).split(" ~ ");
     if (parts.length === 2) ranges.push(...range(parts[0], parts[1]));
   }

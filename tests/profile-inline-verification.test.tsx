@@ -30,12 +30,10 @@ test("the gallery omits empty approvals and opens the chosen document across rev
   URL.createObjectURL = jest.fn(() => "blob:gallery");
   URL.revokeObjectURL = jest.fn();
   const originalFetch = global.fetch;
-  const request = jest
-    .fn()
-    .mockResolvedValue({
-      ok: true,
-      blob: async () => new Blob(["public"], { type: "image/jpeg" }),
-    });
+  const request = jest.fn().mockResolvedValue({
+    ok: true,
+    blob: async () => new Blob(["public"], { type: "image/jpeg" }),
+  });
   global.fetch = request;
   const view = render(
     <ProfileEvidenceGallery
@@ -64,6 +62,16 @@ test("the gallery omits empty approvals and opens the chosen document across rev
       ]}
     />,
   );
+  expect(
+    Array.from(view.container.querySelectorAll("img")).map((img) =>
+      img.getAttribute("src"),
+    ),
+  ).toEqual([
+    "/api/profile-evidence/r1/f1?thumbnail=1",
+    "/api/profile-evidence/r2/f2?thumbnail=1",
+    "/api/profile-evidence/r1/f1?thumbnail=1",
+    "/api/profile-evidence/r2/f2?thumbnail=1",
+  ]);
   fireEvent.click(
     screen.getByRole("button", { name: "둘째 교육 증빙자료 2 열기" }),
   );

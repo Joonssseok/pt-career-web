@@ -26,6 +26,8 @@ export type ProfileActivity = {
   learning: string;
   organizer?: string;
   presentation?: ItemPresentation;
+  // Public projection only; no private dates are recovered in the browser.
+  careerStatus?: import("./career-status").CareerStatus;
 };
 export type VersionContent = {
   contactInquiry?: ContactInquiry;

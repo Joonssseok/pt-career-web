@@ -229,6 +229,26 @@ test("details close outside and on Escape while specialty controls are absent", 
   expect(screen.queryByRole("button", { name: "증빙자료 확인" })).toBeNull();
 });
 
+test("only the opened item menu sits above neighbouring controls and switches cleanly", () => {
+  render(<Preview />);
+  fireEvent.click(screen.getByRole("tab", { name: /^이력/ }));
+  const first = screen.getByRole("button", { name: "운동 봉사 세부항목" });
+  const second = screen.getByRole("button", { name: "현재 기관 세부항목" });
+  fireEvent.click(first);
+  expect(first.parentElement?.classList.contains("z-40")).toBe(true);
+  expect(second.parentElement?.classList.contains("z-10")).toBe(true);
+  expect(second.parentElement?.classList.contains("invisible")).toBe(false);
+  expect(second.parentElement?.hasAttribute("aria-hidden")).toBe(false);
+  expect(screen.getByRole("button", { name: "현재 기관 세부항목" })).toBeTruthy();
+  expect(screen.getByRole("group", { name: "운동 봉사 세부항목" }).classList.contains("top-full")).toBe(true);
+  fireEvent.click(second);
+  expect(screen.queryByRole("group", { name: "운동 봉사 세부항목" })).toBeNull();
+  expect(screen.getByRole("group", { name: "현재 기관 세부항목" })).toBeTruthy();
+  expect(first.parentElement?.classList.contains("z-10")).toBe(true);
+  expect(first.parentElement?.classList.contains("invisible")).toBe(false);
+  expect(second.parentElement?.classList.contains("z-40")).toBe(true);
+});
+
 test("unrequested items do not create empty review tabs or an always-expanded list", () => {
   render(<Preview />);
   fireEvent.click(screen.getByRole("tab", { name: /^이력/ }));

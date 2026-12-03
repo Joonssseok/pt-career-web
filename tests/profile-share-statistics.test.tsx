@@ -85,7 +85,7 @@ test("공유 취소는 집계하지 않음", async () => {
   expect(trackEvent).not.toHaveBeenCalled();
 });
 
-test("기본 공유 주소는 로컬 경로나 쿼리가 아닌 정식 도메인을 사용한다", async () => {
+test("기본 공유 주소는 정식 도메인과 공유 출처를 사용한다", async () => {
   const copy = jest.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "share", {
     value: undefined,
@@ -105,7 +105,7 @@ test("기본 공유 주소는 로컬 경로나 쿼리가 아닌 정식 도메인
   fireEvent.click(screen.getByRole("button", { name: "프로필 공유하기" }));
   await waitFor(() =>
     expect(copy).toHaveBeenCalledWith(
-      "https://ptcareer.co.kr/experts/stable-profile-id",
+      "https://ptcareer.co.kr/experts/stable-profile-id?pt_source=share",
     ),
   );
 });

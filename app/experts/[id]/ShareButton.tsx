@@ -70,7 +70,7 @@ export function ShareButton({
       showMessage("게시 전 미리보기에서는 공유되지 않습니다");
       return;
     }
-    const url = shareUrl ?? profileShareUrl(profileId);
+    const url = shareUrl ?? profileShareUrl(profileId, "share");
 
     if (navigator.share) {
       try {

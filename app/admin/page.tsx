@@ -1,15 +1,23 @@
 import { cookies } from "next/headers";
 import { EXCLUDE_COOKIE } from "@/lib/analytics";
 import type { LiveData } from "@/lib/admin-live";
+import type { TrafficSourceRow } from "@/lib/traffic-sources";
 import { TrafficPanel, CampaignPanel, OperationsPanel } from "./LivePanels";
 import { BrowserExclusion } from "./LiveControls";
 import { MemberList, type Member } from "./MemberList";
 import { AdRevenueEstimator } from "./AdRevenueEstimator";
 import { AdminFeedbackQueue } from "@/components/feedback/AdminFeedbackQueue";
 import { EvidenceReviewQueue } from "./EvidenceReviewQueue";
+import {
+  EVIDENCE_PAGE_SIZE,
+  PendingEvidenceList,
+  evidenceTime,
+  type PendingEvidence,
+} from "./PendingEvidenceList";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isProfileId } from "@/lib/profile-sharing/access";
 import {
   getAdminDashboardStats,
   getAdminReviewKpis,
@@ -22,6 +30,8 @@ export const dynamic = "force-dynamic";
 
 // 10_DECISION_LOG.md (2026-07-28): 출시(2026-10) 시점까지 전문가 프로필 10명 내외가 1차 목표.
 const LAUNCH_TARGET_PUBLIC_PROFILES = 10;
+const EVIDENCE_FIELDS =
+  "id,version_id,item_key,item_snapshot,title,file_ids,public_file_ids,status,reason,updated_at,requested_at,owner_id";
 
 type ProfessionRef = { name: string; slug: string };
 
@@ -60,6 +70,8 @@ export default async function AdminDashboardPage({
     days?: string;
     member?: string;
     offset?: string;
+    review?: string | string[];
+    evidencePage?: string;
   }>;
 }) {
   const supabase = await createClient();
@@ -79,6 +91,31 @@ export default async function AdminDashboardPage({
   }
 
   const query = await searchParams;
+  const views = [
+    "overview",
+    "profiles",
+    "reviews",
+    "feedback",
+    "traffic",
+    "ads",
+    "operations",
+  ];
+  const view = views.find((value) => value === query.view) ?? "overview";
+  const reviewRequested = view === "reviews" && query.review !== undefined;
+  const reviewId =
+    reviewRequested &&
+    typeof query.review === "string" &&
+    isProfileId(query.review)
+      ? query.review.toLowerCase()
+      : null;
+  const evidencePage =
+    view === "reviews"
+      ? Math.min(
+          100000,
+          Math.max(1, Math.floor(Number(query.evidencePage) || 1)),
+        )
+      : 1;
+  const evidenceStart = (evidencePage - 1) * EVIDENCE_PAGE_SIZE;
   const days = [1, 7, 30].includes(Number(query.days))
     ? Number(query.days)
     : 30;
@@ -89,93 +126,139 @@ export default async function AdminDashboardPage({
   );
   const jar = await cookies();
   const excluded = jar.has(EXCLUDE_COOKIE);
+  const day = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Seoul",
+  });
+  const todayStart = new Date(`${day}T00:00:00+09:00`).toISOString();
   const [
-    { data, error },
-    { data: allProfilesData, error: allProfilesError },
+    pendingProfilesResult,
+    allProfilesResult,
     statsResult,
     kpisResult,
     adminsResult,
     liveResult,
+    profileTrafficResult,
     membersResult,
+    evidenceResult,
+    pendingEvidenceResult,
+    selectedEvidenceResult,
+    feedbackCount,
+    newProfileCount,
   ] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select(
-        "id, display_name, submitted_at, profile_professions(custom_label, display_order, professions(name, slug))",
-      )
-      .eq("verification_status", "pending")
-      .order("submitted_at", { ascending: true }),
+    view === "reviews" && !reviewRequested
+      ? supabase
+          .from("profiles")
+          .select(
+            "id, display_name, submitted_at, profile_professions(custom_label, display_order, professions(name, slug))",
+          )
+          .eq("verification_status", "pending")
+          .order("submitted_at", { ascending: true })
+      : null,
     // 승인·게시 완료 프로필을 포함해 전체를 검색/조회하기 위한 목록 --
     // admin_all RLS 정책(is_admin(auth.uid()))이 이미 관리자에게 상태
     // 무관 전체 조회를 허용하므로 새 RPC/마이그레이션 없이 필터만 뺀다.
-    supabase
-      .from("profiles")
-      .select(
-        "id, display_name, verification_status, is_public, suspended_at, profile_professions(custom_label, display_order, professions(name, slug))",
-      )
-      .order("created_at", { ascending: false })
-      .limit(200),
-    getAdminDashboardStats(),
-    getAdminReviewKpis(),
-    getAdminUsersList(),
-    supabase.rpc("get_admin_live_data", { p_days: days }),
-    query.view === "profiles"
+    view === "profiles"
+      ? supabase
+          .from("profiles")
+          .select(
+            "id, display_name, verification_status, is_public, suspended_at, profile_professions(custom_label, display_order, professions(name, slug))",
+          )
+          .order("created_at", { ascending: false })
+          .limit(200)
+      : null,
+    view === "overview" || view === "profiles"
+      ? getAdminDashboardStats()
+      : null,
+    view === "reviews" && !reviewRequested ? getAdminReviewKpis() : null,
+    view === "operations" ? getAdminUsersList() : null,
+    view === "reviews" || view === "feedback"
+      ? null
+      : supabase.rpc("get_admin_live_data", { p_days: days }),
+    view === "traffic"
+      ? supabase.rpc("get_admin_profile_traffic", { p_days: days })
+      : null,
+    view === "profiles"
       ? supabase.rpc("get_admin_members", {
           p_query: memberQuery,
           p_offset: offset,
         })
       : Promise.resolve({ data: [], error: null }),
+    view === "reviews" && !reviewRequested
+      ? supabase
+          .from("profile_item_reviews")
+          .select(EVIDENCE_FIELDS)
+          .neq("status", "draft")
+          .order("requested_at", { ascending: false })
+          .limit(200)
+      : null,
+    view === "overview" || view === "reviews"
+      ? supabase
+          .from("profile_item_reviews")
+          .select(
+            "id,title,requested_at,owner_id,category:item_snapshot->>category",
+            { count: "exact" },
+          )
+          .eq("status", "pending")
+          .order("requested_at", { ascending: true, nullsFirst: false })
+          .order("id")
+          .range(evidenceStart, evidenceStart + EVIDENCE_PAGE_SIZE - 1)
+      : null,
+    reviewId
+      ? supabase
+          .from("profile_item_reviews")
+          .select(EVIDENCE_FIELDS)
+          .eq("id", reviewId)
+          .neq("status", "draft")
+          .maybeSingle()
+      : null,
+    view === "overview"
+      ? supabase
+          .from("feedback_tickets")
+          .select("id", { count: "exact", head: true })
+          .neq("status", "resolved")
+      : null,
+    view === "overview"
+      ? supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", todayStart)
+      : null,
   ]);
 
-  const live = liveResult.error ? null : (liveResult.data as LiveData | null);
-  const views = [
-    "overview",
-    "profiles",
-    "reviews",
-    "feedback",
-    "traffic",
-    "ads",
-    "operations",
+  const live = liveResult?.error ? null : (liveResult?.data as LiveData | null);
+  const pendingEvidence: PendingEvidence[] = pendingEvidenceResult?.data ?? [];
+  const selectedEvidence = selectedEvidenceResult?.data;
+  const evidenceOwners = [
+    ...new Set([
+      ...pendingEvidence.map((row) => row.owner_id),
+      ...(selectedEvidence ? [selectedEvidence.owner_id] : []),
+    ]),
   ];
-  const view = views.includes(query.view ?? "") ? query.view! : "overview";
-  const day = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Asia/Seoul",
-  });
-  const todayStart = new Date(`${day}T00:00:00+09:00`).toISOString();
-  const [evidenceResult, evidenceCount, feedbackCount, newProfileCount] =
-    await Promise.all([
-      supabase
-        .from("profile_item_reviews")
-        .select(
-          "id,version_id,item_key,item_snapshot,title,file_ids,public_file_ids,status,reason,updated_at",
-        )
-        .neq("status", "draft")
-        .order("requested_at", { ascending: false })
-        .limit(200),
-      supabase
-        .from("profile_item_reviews")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "pending"),
-      supabase
-        .from("feedback_tickets")
-        .select("id", { count: "exact", head: true })
-        .neq("status", "resolved"),
-      supabase
+  const submitters = evidenceOwners.length
+    ? await supabase
         .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .gte("created_at", todayStart),
-    ]);
-  const { data: evidenceReviews, error: evidenceError } = evidenceResult;
-  const countText = (result: { error: unknown; count: number | null }) =>
-    result.error || result.count === null
+        .select("user_id,display_name")
+        .in("user_id", evidenceOwners)
+    : null;
+  const submitterNames = new Map(
+    (submitters?.data ?? []).map(({ user_id, display_name }) => [
+      user_id,
+      display_name,
+    ]),
+  );
+  const countText = (
+    result: { error: unknown; count: number | null } | null,
+  ) =>
+    !result || result.error || result.count === null
       ? "조회 실패"
       : result.count.toLocaleString("ko-KR");
-  const pending = (data ?? []) as unknown as PendingProfile[];
-  const allProfiles = (allProfilesData ??
+  const pending = (pendingProfilesResult?.data ??
+    []) as unknown as PendingProfile[];
+  const allProfiles = (allProfilesResult?.data ??
     []) as unknown as AdminProfileListItem[];
-  const stats = statsResult.ok ? statsResult.stats : null;
-  const kpis = kpisResult.ok ? kpisResult.kpis : null;
-  const admins = adminsResult.ok ? adminsResult.admins : [];
+  const stats = statsResult?.ok ? statsResult.stats : null;
+  const kpis = kpisResult?.ok ? kpisResult.kpis : null;
+  const admins = adminsResult?.ok ? adminsResult.admins : [];
 
   const approvalRateText =
     kpis && kpis.approved_count + kpis.rejected_count > 0
@@ -258,7 +341,12 @@ export default async function AdminDashboardPage({
                 <span aria-hidden="true">{view === id ? "→" : ""}</span>
               </Link>
             ))}
-            <Link href="/admin/referrals" className="flex min-h-12 shrink-0 items-center rounded-xl px-4 text-sm font-semibold text-slate-500 hover:bg-slate-50">추천인·행사 코드</Link>
+            <Link
+              href="/admin/referrals"
+              className="flex min-h-12 shrink-0 items-center rounded-xl px-4 text-sm font-semibold text-slate-500 hover:bg-slate-50"
+            >
+              추천인·행사 코드
+            </Link>
           </nav>
         </aside>
         <div className="min-w-0 space-y-7">
@@ -274,6 +362,14 @@ export default async function AdminDashboardPage({
           </div>
           {view === "overview" && (
             <>
+              <PendingEvidenceList
+                heading="오늘 처리할 일"
+                rows={pendingEvidence}
+                names={submitterNames}
+                count={pendingEvidenceResult?.count ?? null}
+                failed={Boolean(pendingEvidenceResult?.error)}
+                reviewId={null}
+              />
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
                 <StatCard
                   label="오늘 방문 브라우저"
@@ -293,7 +389,7 @@ export default async function AdminDashboardPage({
                 />
                 <StatCard
                   label="증빙 심사 대기"
-                  value={countText(evidenceCount)}
+                  value={countText(pendingEvidenceResult)}
                 />
                 <StatCard
                   label="미처리 제안·신고"
@@ -307,11 +403,6 @@ export default async function AdminDashboardPage({
                     href="/admin?view=reviews"
                     label="프로필 검토 대기"
                     value={stats?.pending_count ?? "조회 실패"}
-                  />
-                  <TaskLink
-                    href="/admin?view=reviews"
-                    label="항목별 증빙 심사"
-                    value={countText(evidenceCount)}
                   />
                   <TaskLink
                     href="/admin?view=feedback"
@@ -395,9 +486,10 @@ export default async function AdminDashboardPage({
                 <h2 className="text-sm font-semibold text-gray-900 mb-3">
                   전체 프로필 검색
                 </h2>
-                {allProfilesError ? (
+                {allProfilesResult?.error ? (
                   <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-900">
-                    목록을 불러오지 못했습니다: {allProfilesError.message}
+                    목록을 불러오지 못했습니다:{" "}
+                    {allProfilesResult.error.message}
                   </div>
                 ) : (
                   <AllProfilesList profiles={allProfiles} />
@@ -410,7 +502,54 @@ export default async function AdminDashboardPage({
               </p>
             </>
           )}
-          {view === "reviews" && (
+          {reviewRequested && (
+            <section aria-label="선택한 증빙 심사">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold">증빙 심사</h3>
+                <Link
+                  href="/admin"
+                  className="rounded-md px-2 py-2 text-sm text-slate-600 hover:bg-slate-100"
+                >
+                  운영 요약으로
+                </Link>
+              </div>
+              <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(12rem,1fr)_minmax(0,2.1fr)]">
+                <PendingEvidenceList
+                  heading="심사 대기"
+                  rows={pendingEvidence}
+                  names={submitterNames}
+                  count={pendingEvidenceResult?.count ?? null}
+                  failed={Boolean(pendingEvidenceResult?.error)}
+                  reviewId={reviewId}
+                  page={evidencePage}
+                />
+                <div className="order-first min-w-0 xl:order-none">
+                  {selectedEvidence ? (
+                    <EvidenceReviewQueue
+                      key={selectedEvidence.id}
+                      rows={[selectedEvidence]}
+                      detail={{
+                        submitter:
+                          submitterNames.get(selectedEvidence.owner_id) ??
+                          "이름 미입력",
+                        received: evidenceTime(selectedEvidence.requested_at),
+                      }}
+                    />
+                  ) : (
+                    <p
+                      role={selectedEvidenceResult?.error ? "alert" : "status"}
+                      className="rounded-xl border border-slate-200 p-4 text-sm text-slate-700"
+                    >
+                      {selectedEvidenceResult?.error
+                        ? "증빙 심사 내역을 불러오지 못했습니다. 다시 시도해주세요."
+                        : "해당 심사 요청을 찾을 수 없습니다. 대기 목록에서 다른 항목을 선택해주세요."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+          {view === "reviews" && !reviewRequested && (
             <>
               {/* 2-1. 검토 대기열 KPI */}
               <section>
@@ -439,13 +578,14 @@ export default async function AdminDashboardPage({
                   검토 대기 목록
                 </h2>
                 <div className="space-y-3">
-                  {error && (
+                  {pendingProfilesResult?.error && (
                     <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-900">
-                      목록을 불러오지 못했습니다: {error.message}
+                      목록을 불러오지 못했습니다:{" "}
+                      {pendingProfilesResult.error.message}
                     </div>
                   )}
 
-                  {!error && pending.length === 0 && (
+                  {!pendingProfilesResult?.error && pending.length === 0 && (
                     <div className="p-8 text-center text-gray-500 text-sm bg-white rounded-lg border border-gray-200">
                       검토 대기 중인 프로필이 없습니다.
                     </div>
@@ -475,12 +615,23 @@ export default async function AdminDashboardPage({
                 </div>
               </section>
 
-              {evidenceError ? (
+              <div id="pending-evidence" className="scroll-mt-28">
+                <PendingEvidenceList
+                  heading="증빙 심사 대기"
+                  rows={pendingEvidence}
+                  names={submitterNames}
+                  count={pendingEvidenceResult?.count ?? null}
+                  failed={Boolean(pendingEvidenceResult?.error)}
+                  reviewId={null}
+                  page={evidencePage}
+                />
+              </div>
+              {evidenceResult?.error ? (
                 <p role="alert" className="text-sm text-red-600">
                   증빙 심사 내역을 불러오지 못했습니다.
                 </p>
               ) : (
-                <EvidenceReviewQueue rows={evidenceReviews ?? []} />
+                <EvidenceReviewQueue rows={evidenceResult?.data ?? []} />
               )}
               <p className="text-xs text-slate-400">
                 증빙 내역은 최근 요청 최대 200개입니다. 상단 대기 수는 전체
@@ -500,7 +651,18 @@ export default async function AdminDashboardPage({
               </p>
             )}
           {view === "traffic" && live && (
-            <TrafficPanel data={live} days={days} />
+            <TrafficPanel
+              data={live}
+              days={days}
+              profileTraffic={{
+                rows: (profileTrafficResult?.data ?? []) as TrafficSourceRow[],
+                status: !profileTrafficResult?.error
+                  ? "ready"
+                  : profileTrafficResult.error.code === "PGRST202"
+                    ? "unavailable"
+                    : "failed",
+              }}
+            />
           )}
           {view === "ads" && live && (
             <>

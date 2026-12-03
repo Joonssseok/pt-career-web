@@ -106,6 +106,30 @@ test("database failure is not reported as a successful save", async () => {
   expect(r.status).toBe(503);
   expect(r.cookies.get("pt_visit")).toBeUndefined();
 });
+test("records an allowlisted profile channel on both views and contact clicks", async () => {
+  for (const kind of ["pageview", "contact"]) {
+    const event = {
+      ...payload,
+      kind,
+      path: `/experts/${id}`,
+      source: "qr-poster",
+    };
+    expect((await POST(req(event))).status).toBe(204);
+    expect(rpc).toHaveBeenLastCalledWith("collect_site_event", {
+      p: expect.objectContaining(event),
+    });
+  }
+});
+test("rejects unexpected sources, tagged non-profile visits and tagged ad events", async () => {
+  for (const event of [
+    { ...payload, source: "qr-card" },
+    { ...payload, path: `/experts/${id}`, source: "someone@example.com" },
+    { ...payload, path: `/experts/${id}`, kind: "ad_click", source: "qr-card" },
+  ]) {
+    expect((await POST(req(event))).status).toBe(400);
+  }
+  expect(rpc).not.toHaveBeenCalled();
+});
 test("rejects sensitive referrers and oversize payloads", async () => {
   expect(
     (

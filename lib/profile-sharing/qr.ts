@@ -1,6 +1,12 @@
+import { TRAFFIC_SOURCE_PARAM, type ShareSource } from "@/lib/traffic-sources";
+
 // Printed codes keep the production domain and the profile owner's stable ID.
-export function profileShareUrl(profileId: string) {
-  return `https://ptcareer.co.kr/experts/${encodeURIComponent(profileId)}`;
+export function profileShareUrl(profileId: string, source?: ShareSource) {
+  const url = new URL(
+    `https://ptcareer.co.kr/experts/${encodeURIComponent(profileId)}`,
+  );
+  if (source) url.searchParams.set(TRAFFIC_SOURCE_PARAM, source);
+  return url.href;
 }
 
 export async function profileQrImage(url: string) {

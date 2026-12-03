@@ -8,6 +8,7 @@ import {
   EVENT_KINDS,
   publicPath,
 } from "@/lib/analytics";
+import { isProfileTrafficPath, isTrafficSource } from "@/lib/traffic-sources";
 export async function POST(request: NextRequest) {
   const skip = () => new NextResponse(null, { status: 204 });
   if (
@@ -47,7 +48,11 @@ export async function POST(request: NextRequest) {
     typeof p.referrer !== "string" ||
     p.referrer.length > 200 ||
     !/^[a-zA-Z0-9.-]*$/.test(p.referrer) ||
-    (p.campaign_id && !uuid.test(p.campaign_id))
+    (p.campaign_id && !uuid.test(p.campaign_id)) ||
+    (p.source !== undefined &&
+      (!isTrafficSource(p.source) ||
+        !isProfileTrafficPath(p.path) ||
+        !["pageview", "contact"].includes(p.kind)))
   )
     return new NextResponse(null, { status: 400 });
   const session = await createClient();
@@ -92,6 +97,7 @@ export async function POST(request: NextRequest) {
       referrer: p.referrer,
       device: p.device,
       campaign_id: p.campaign_id,
+      ...(p.source !== undefined ? { source: p.source } : {}),
       visitor_id,
     },
   });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { profileShareUrl, profileQrImage } from "@/lib/profile-sharing/qr";
 import Link from "next/link";
 import { trackEvent } from "@/lib/analytics";
+import { QR_SOURCES, type QrSource } from "@/lib/traffic-sources";
 import styles from "./ProfileSharingTools.module.css";
 
 function qrPngBlob(image: string) {
@@ -41,21 +42,24 @@ export function ProfileSharingTools({
   const [copyingQr, setCopyingQr] = useState(false);
   const address = useRef<HTMLInputElement>(null);
   const dialogAddress = useRef<HTMLInputElement>(null);
+  const [qrSource, setQrSource] = useState<QrSource>("qr");
   const url =
     profileId && published && !availabilityError
       ? profileShareUrl(profileId)
       : "";
-  const qrImage = qr.url === url ? qr.image : "";
+  const linkUrl = url && profileId ? profileShareUrl(profileId, "share") : "";
+  const qrUrl = url && profileId ? profileShareUrl(profileId, qrSource) : "";
+  const qrImage = qr.url === qrUrl ? qr.image : "";
   useEffect(() => {
-    if (!url || !qrRequested) return;
+    if (!qrUrl || !qrRequested) return;
     let cancelled = false;
     let downloadUrl = "";
     setQrError("");
-    profileQrImage(url)
+    profileQrImage(qrUrl)
       .then((image) => {
         if (!cancelled) {
           downloadUrl = URL.createObjectURL(qrPngBlob(image));
-          setQr({ url, image, downloadUrl });
+          setQr({ url: qrUrl, image, downloadUrl });
         }
       })
       .catch(() => {
@@ -66,7 +70,7 @@ export function ProfileSharingTools({
       cancelled = true;
       if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     };
-  }, [url, qrAttempt, qrRequested]);
+  }, [qrUrl, qrAttempt, qrRequested]);
   const name = displayName.trim() || "내 프로필";
   const introduction = headline.trim();
   const focusClass =
@@ -79,10 +83,10 @@ export function ProfileSharingTools({
       setMessage("예시 화면에서는 링크를 복사하지 않습니다.");
       return;
     }
-    if (!url) return;
+    if (!linkUrl) return;
     setMessage("");
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(linkUrl);
       trackEvent("share");
       setMessage("공유 링크를 복사했어요.");
     } catch {
@@ -102,7 +106,7 @@ export function ProfileSharingTools({
       setMessage("예시 화면에서는 메시지를 보내지 않습니다.");
       return;
     }
-    if (!url || sharing) return;
+    if (!linkUrl || sharing) return;
     setMessage("");
     if (!navigator.share) {
       dialog.current?.showModal();
@@ -113,7 +117,7 @@ export function ProfileSharingTools({
       await navigator.share({
         title: `${name} · PT Career`,
         text: introduction,
-        url,
+        url: linkUrl,
       });
       trackEvent("share");
     } catch (error) {
@@ -277,7 +281,7 @@ export function ProfileSharingTools({
             ref={address}
             id="sharing-profile-url"
             readOnly
-            value={url}
+            value={linkUrl}
             onFocus={(event) => event.currentTarget.select()}
             className={`mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-caption text-slate-600 ${focusClass}`}
           />
@@ -390,7 +394,7 @@ export function ProfileSharingTools({
             </button>
           )}
           <p className="mt-3 break-all text-center text-xs text-slate-500">
-            {url}
+            {qrUrl}
           </p>
           <p className="mt-2 text-center text-xs leading-5 text-slate-500">
             프로필 내용을 바꿔도 같은 QR을 사용할 수 있어요.
@@ -406,7 +410,11 @@ export function ProfileSharingTools({
             </button>
             <a
               href={!preview && qrImage ? qr.downloadUrl : undefined}
-              download="pt-career-qr.png"
+              download={
+                qrSource === "qr"
+                  ? "pt-career-qr.png"
+                  : `pt-career-${qrSource}.png`
+              }
               aria-disabled={!qrImage || preview}
               onClick={(event) => {
                 if (!qrImage || preview) {
@@ -421,6 +429,30 @@ export function ProfileSharingTools({
               QR 이미지 저장
             </a>
           </div>
+          <details className="mt-3 border-t border-slate-200 pt-2">
+            <summary
+              className={`cursor-pointer rounded-md py-2 text-sm font-medium text-slate-600 ${focusClass}`}
+            >
+              {qrSource === "qr" ? "명함·행사용 QR 선택" : QR_SOURCES[qrSource]}
+            </summary>
+            <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+              QR 배포처
+              <select
+                value={qrSource}
+                onChange={(event) => {
+                  setQrError("");
+                  setQrSource(event.target.value as QrSource);
+                }}
+                className={`min-h-10 rounded-lg border border-slate-200 bg-white px-2 text-sm ${focusClass}`}
+              >
+                {Object.entries(QR_SOURCES).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </details>
           <p
             role="status"
             aria-live="polite"
@@ -477,7 +509,7 @@ export function ProfileSharingTools({
             ref={dialogAddress}
             id="kakao-profile-url"
             readOnly
-            value={url}
+            value={linkUrl}
             onFocus={(event) => event.currentTarget.select()}
             className={`mt-2 min-h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-caption text-slate-600 ${focusClass}`}
           />

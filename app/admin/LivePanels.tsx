@@ -2,6 +2,10 @@ import Link from "next/link";
 import { OperatingAudit } from "./OperatingAudit";
 import type { LiveData } from "@/lib/admin-live";
 import { CampaignForm, OperatingEntryForm } from "./LiveControls";
+import {
+  ProfileTrafficPanel,
+  type ProfileTrafficReport,
+} from "./ProfileTrafficPanel";
 const money = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
@@ -13,7 +17,15 @@ function Metric({ label, value }: { label: string; value: string | number }) {
     </div>
   );
 }
-export function TrafficPanel({ data, days }: { data: LiveData; days: number }) {
+export function TrafficPanel({
+  data,
+  days,
+  profileTraffic,
+}: {
+  data: LiveData;
+  days: number;
+  profileTraffic: ProfileTrafficReport;
+}) {
   return (
     <div className="space-y-5">
       <PeriodLinks view="traffic" days={days} />
@@ -30,6 +42,7 @@ export function TrafficPanel({ data, days }: { data: LiveData; days: number }) {
         아닙니다. 쿠키 삭제·차단 시 오차가 있습니다. 기존 Vercel 통계는 작업
         접속 제외 기준이 달라 합치지 않습니다.
       </p>
+      <ProfileTrafficPanel report={profileTraffic} />
       <section className="rounded-2xl border border-slate-200 p-5">
         <h3 className="font-bold">일별 방문 추이</h3>
         {!data.daily.length ? (
@@ -79,7 +92,7 @@ export function TrafficPanel({ data, days }: { data: LiveData; days: number }) {
             })),
           },
           {
-            title: "유입 경로",
+            title: "외부 사이트 유입",
             rows: data.referrers.map((r) => ({
               label: r.referrer || "직접·출처 없음",
               value: r.views,

@@ -9,6 +9,9 @@ import {
   publicPath,
 } from "@/lib/analytics";
 import { isProfileTrafficPath, isTrafficSource } from "@/lib/traffic-sources";
+
+const loginCookie = /^sb-[a-z0-9-]+-auth-token(?:\.\d+)?$/i;
+
 export async function POST(request: NextRequest) {
   const skip = () => new NextResponse(null, { status: 204 });
   if (
@@ -61,9 +64,15 @@ export async function POST(request: NextRequest) {
     error: authError,
   } = await session.auth.getUser();
   if (authError && authError.name !== "AuthSessionMissingError") return skip();
+  // A browser with an unresolved login session may belong to an administrator.
+  if (
+    !user &&
+    request.cookies.getAll().some(({ name }) => loginCookie.test(name))
+  )
+    return skip();
   if (user) {
     const role = await session.rpc("is_admin");
-    if (role.error) return skip();
+    if (role.error || typeof role.data !== "boolean") return skip();
     if (role.data) {
       const r = skip();
       r.cookies.set(EXCLUDE_COOKIE, "1", {
@@ -99,6 +108,7 @@ export async function POST(request: NextRequest) {
       campaign_id: p.campaign_id,
       ...(p.source !== undefined ? { source: p.source } : {}),
       visitor_id,
+      audience: user ? "member" : "guest",
     },
   });
   if (error) {

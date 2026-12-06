@@ -1,11 +1,8 @@
 import Link from "next/link";
 import { OperatingAudit } from "./OperatingAudit";
-import type { LiveData } from "@/lib/admin-live";
+import type { AudienceActivity, LiveData } from "@/lib/admin-live";
 import { CampaignForm, OperatingEntryForm } from "./LiveControls";
-import {
-  ProfileTrafficPanel,
-  type ProfileTrafficReport,
-} from "./ProfileTrafficPanel";
+import { ProfileTrafficPanel } from "./ProfileTrafficPanel";
 const money = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
@@ -20,11 +17,9 @@ function Metric({ label, value }: { label: string; value: string | number }) {
 export function TrafficPanel({
   data,
   days,
-  profileTraffic,
 }: {
-  data: LiveData;
+  data: AudienceActivity;
   days: number;
-  profileTraffic: ProfileTrafficReport;
 }) {
   return (
     <div className="space-y-5">
@@ -33,16 +28,22 @@ export function TrafficPanel({
         <Metric label="방문 브라우저" value={data.visitors} />
         <Metric label="페이지 조회" value={data.pageviews} />
       </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <Metric label="일반 회원 로그인" value={data.member_logins} />
+        <Metric label="로그인 상태 조회" value={data.member_views} />
+        <Metric label="비로그인 조회" value={data.guest_views} />
+      </div>
       <p className="text-xs leading-6 text-slate-500">
-        통계 연결일{" "}
+        새 집계 시작{" "}
         {new Date(data.started_at).toLocaleString("ko-KR", {
           timeZone: "Asia/Seoul",
         })}{" "}
-        · 한국 날짜 기준. 방문자는 30일 쿠키로 구분한 브라우저 수이며 사람이
-        아닙니다. 쿠키 삭제·차단 시 오차가 있습니다. 기존 Vercel 통계는 작업
-        접속 제외 기준이 달라 합치지 않습니다.
+        · 한국 날짜 기준. 로그인은 성공한 세션마다 한 번, 페이지 조회는 페이지를
+        열 때마다 집계합니다. 방문 브라우저는 쿠키로 구분합니다.
       </p>
-      <ProfileTrafficPanel report={profileTraffic} />
+      <ProfileTrafficPanel
+        report={{ rows: data.profile_traffic, status: "ready" }}
+      />
       <section className="rounded-2xl border border-slate-200 p-5">
         <h3 className="font-bold">일별 방문 추이</h3>
         {!data.daily.length ? (

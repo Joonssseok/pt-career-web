@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { queueMemberLogin } from "@/lib/auth/member-login-statistics";
 import {
   startPinEnrollment,
   clearPinEnrollment,
@@ -16,7 +17,9 @@ import {
 
 export async function beginPinEnrollment() {
   try {
-    const ok = await startPinEnrollment(await createClient());
+    const supabase = await createClient();
+    const ok = await startPinEnrollment(supabase);
+    if (ok) queueMemberLogin(supabase, await headers());
     return {
       ok,
       error: ok

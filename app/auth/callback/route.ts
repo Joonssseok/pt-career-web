@@ -4,6 +4,7 @@ import { getSafeRedirectUrl } from '@/lib/auth/safe-redirect'
 import { startPinEnrollment } from '@/lib/auth/pin-enrollment'
 import { NAVER_PROVIDER } from '@/lib/auth/social-login'
 import { registerReferralCode } from '@/app/actions/referral'
+import { queueMemberLogin } from '@/lib/auth/member-login-statistics'
 
 const ERROR_CODE_MAP: Record<string, string> = {
   invalid_code: 'missing_code',
@@ -114,6 +115,7 @@ export async function GET(request: NextRequest) {
           )
         }
       }
+      queueMemberLogin(supabase, request.headers)
     }
 
     return NextResponse.redirect(new URL(redirectUrl, request.url))

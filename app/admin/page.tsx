@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { EXCLUDE_COOKIE } from "@/lib/analytics";
-import type { LiveData } from "@/lib/admin-live";
-import type { TrafficSourceRow } from "@/lib/traffic-sources";
+import type { AudienceActivity, LiveData } from "@/lib/admin-live";
 import { TrafficPanel, CampaignPanel, OperationsPanel } from "./LivePanels";
 import { BrowserExclusion } from "./LiveControls";
 import { MemberList, type Member } from "./MemberList";
@@ -137,7 +136,7 @@ export default async function AdminDashboardPage({
     kpisResult,
     adminsResult,
     liveResult,
-    profileTrafficResult,
+    audienceResult,
     membersResult,
     evidenceResult,
     pendingEvidenceResult,
@@ -171,11 +170,11 @@ export default async function AdminDashboardPage({
       : null,
     view === "reviews" && !reviewRequested ? getAdminReviewKpis() : null,
     view === "operations" ? getAdminUsersList() : null,
-    view === "reviews" || view === "feedback"
+    view === "reviews" || view === "feedback" || view === "traffic"
       ? null
       : supabase.rpc("get_admin_live_data", { p_days: days }),
-    view === "traffic"
-      ? supabase.rpc("get_admin_profile_traffic", { p_days: days })
+    view === "overview" || view === "traffic"
+      ? supabase.rpc("get_admin_audience_activity", { p_days: days })
       : null,
     view === "profiles"
       ? supabase.rpc("get_admin_members", {
@@ -226,6 +225,9 @@ export default async function AdminDashboardPage({
   ]);
 
   const live = liveResult?.error ? null : (liveResult?.data as LiveData | null);
+  const audience = audienceResult?.error
+    ? null
+    : (audienceResult?.data as AudienceActivity | null);
   const pendingEvidence: PendingEvidence[] = pendingEvidenceResult?.data ?? [];
   const selectedEvidence = selectedEvidenceResult?.data;
   const evidenceOwners = [
@@ -373,7 +375,7 @@ export default async function AdminDashboardPage({
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
                 <StatCard
                   label="오늘 방문 브라우저"
-                  value={live?.today_visitors ?? "조회 실패"}
+                  value={audience?.today_visitors ?? "조회 실패"}
                 />
                 <StatCard
                   label="전체 가입 계정"
@@ -420,14 +422,19 @@ export default async function AdminDashboardPage({
                     <StatCard
                       label="전문가 검색"
                       value={
-                        live.events.find((e) => e.kind === "search")?.total ?? 0
+                        audience
+                          ? (audience.events.find((e) => e.kind === "search")
+                              ?.total ?? 0)
+                          : "조회 실패"
                       }
                     />
                     <StatCard
                       label="프로필 연락 링크 클릭"
                       value={
-                        live.events.find((e) => e.kind === "contact")?.total ??
-                        0
+                        audience
+                          ? (audience.events.find((e) => e.kind === "contact")
+                              ?.total ?? 0)
+                          : "조회 실패"
                       }
                     />
                   </div>
@@ -640,30 +647,28 @@ export default async function AdminDashboardPage({
             </>
           )}
           {view === "feedback" && <AdminFeedbackQueue />}
-          {["overview", "traffic", "ads", "operations"].includes(view) &&
-            !live && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-              >
-                운영 데이터를 불러오지 못했습니다. 잠시 후 새로고침해주세요.
-                조회 실패를 0으로 표시하지 않습니다.
-              </p>
-            )}
-          {view === "traffic" && live && (
-            <TrafficPanel
-              data={live}
-              days={days}
-              profileTraffic={{
-                rows: (profileTrafficResult?.data ?? []) as TrafficSourceRow[],
-                status: !profileTrafficResult?.error
-                  ? "ready"
-                  : profileTrafficResult.error.code === "PGRST202"
-                    ? "unavailable"
-                    : "failed",
-              }}
-            />
+          {["overview", "ads", "operations"].includes(view) && !live && (
+            <p
+              role="alert"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
+              운영 데이터를 불러오지 못했습니다. 잠시 후 새로고침해주세요. 조회
+              실패를 0으로 표시하지 않습니다.
+            </p>
           )}
+          {view === "traffic" &&
+            (audience ? (
+              <TrafficPanel data={audience} days={days} />
+            ) : (
+              <p
+                role="status"
+                className="rounded-xl border border-slate-200 p-4 text-sm text-slate-600"
+              >
+                {audienceResult?.error?.code === "PGRST202"
+                  ? "새 방문·로그인 집계 연결 전입니다."
+                  : "방문·로그인 통계를 불러오지 못했습니다. 잠시 후 새로고침해주세요."}
+              </p>
+            ))}
           {view === "ads" && live && (
             <>
               <CampaignPanel data={live} days={days} />

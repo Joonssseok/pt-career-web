@@ -1,3 +1,5 @@
+import type { TrafficSourceRow } from "@/lib/traffic-sources";
+
 export type Campaign = {
   id: string;
   advertiser: string;
@@ -52,4 +54,22 @@ export type LiveData = {
   signups: number;
   activities: number;
   public_profiles: number;
+};
+
+export type AudienceActivity = Pick<
+  LiveData,
+  | "started_at"
+  | "visitors"
+  | "pageviews"
+  | "today_visitors"
+  | "daily"
+  | "paths"
+  | "devices"
+  | "referrers"
+  | "events"
+> & {
+  member_logins: number;
+  member_views: number;
+  guest_views: number;
+  profile_traffic: TrafficSourceRow[];
 };

@@ -85,6 +85,32 @@ test("auth/role lookup errors fail closed", async () => {
   role.mockResolvedValue({ data: null, error: {} });
   await POST(req());
   expect(service).not.toHaveBeenCalled();
+  role.mockResolvedValue({ data: null, error: null });
+  await POST(req());
+  expect(service).not.toHaveBeenCalled();
+});
+test.each(["sb-test-auth-token", "sb-test-auth-token.1"])(
+  "an unreadable login session is not counted as anonymous (%s)",
+  async (cookieName) => {
+    getUser.mockResolvedValue({
+      data: { user: null },
+      error: { name: "AuthSessionMissingError" },
+    });
+    const response = await POST(
+      req(payload, { cookie: `${cookieName}=test-value` }),
+    );
+    expect(response.status).toBe(204);
+    expect(service).not.toHaveBeenCalled();
+    expect(response.cookies.get("pt_visit")).toBeUndefined();
+  },
+);
+test("a request without a login cookie can still count as anonymous", async () => {
+  getUser.mockResolvedValue({
+    data: { user: null },
+    error: { name: "AuthSessionMissingError" },
+  });
+  expect((await POST(req())).status).toBe(204);
+  expect(rpc).toHaveBeenCalledWith("collect_site_event", expect.anything());
 });
 test("records allowlisted payload, reuses cookie, never forwards IP or arbitrary data", async () => {
   const r = await POST(
@@ -95,10 +121,24 @@ test("records allowlisted payload, reuses cookie, never forwards IP or arbitrary
   );
   expect(r.status).toBe(204);
   expect(rpc).toHaveBeenCalledWith("collect_site_event", {
-    p: { ...payload, visitor_id: id, campaign_id: undefined },
+    p: {
+      ...payload,
+      visitor_id: id,
+      campaign_id: undefined,
+      audience: "guest",
+    },
   });
   expect(r.cookies.get("pt_visit")?.value).toBe(id);
   expect(r.cookies.get("pt_visit")?.httpOnly).toBe(true);
+});
+test("uses the verified session for audience classification and ignores forged values", async () => {
+  getUser.mockResolvedValue({ data: { user: { id } }, error: null });
+  role.mockResolvedValue({ data: false, error: null });
+  const r = await POST(req({ ...payload, audience: "guest" }));
+  expect(r.status).toBe(204);
+  expect(rpc).toHaveBeenCalledWith("collect_site_event", {
+    p: expect.objectContaining({ audience: "member" }),
+  });
 });
 test("database failure is not reported as a successful save", async () => {
   rpc.mockResolvedValue({ error: {} });
